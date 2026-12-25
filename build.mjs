@@ -24,7 +24,7 @@ for (const [file, type] of [["lake.mp4", "video/mp4"]])
       ";base64," +
       fs.readFileSync("assets/" + file).toString("base64"),
   );
-fs.writeFileSync(
-  "play.html",
-  page + "<!--" + fs.readFileSync("THREE-LICENSE.txt", "utf8") + "-->",
-);
+const out = page + "<!--" + fs.readFileSync("THREE-LICENSE.txt", "utf8") + "-->";
+fs.writeFileSync("play.html", out);
+fs.mkdirSync("docs", { recursive: true });
+fs.writeFileSync("docs/index.html", out);
