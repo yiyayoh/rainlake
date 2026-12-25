@@ -1,3 +1,15 @@
+import { finish, grass, rainFly } from "./surfaces.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { makeHiker } from "./people.js";
+import {
+  environment,
+  trees,
+  horizon,
+  torch,
+  contact,
+  halo,
+  hearth,
+} from "./landscape.js";
 import * as T from "three";
 const $ = (id) => document.getElementById(id),
   canvas = $("world"),
@@ -13,10 +25,10 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 scene.background = new T.Color(0x859fa8);
-scene.fog = new T.FogExp2(0x859fa8, 0.031);
+scene.fog = new T.FogExp2(0x859fa8, 0.013);
 const sky = new T.HemisphereLight(0xc8e3fc, 0x77858c, 1.55),
   sun = new T.DirectionalLight(0xc7dbef, 1.4);
-sun.position.set(8, 12, 4);
+sun.position.set(7, 12, 9);
 scene.add(sun, sky, cam);
 const light = new T.SpotLight(0xffefd1, 34, 23, 0.42, 0.65, 1.3);
 cam.add(light, light.target);
@@ -29,9 +41,9 @@ function rand() {
 }
 const materials = new Map(),
   cube = new T.BoxGeometry(),
-  stone = new T.DodecahedronGeometry(1),
-  cone = new T.ConeGeometry(1, 1, 7),
-  pole = new T.CylinderGeometry(1, 1, 1, 8);
+  stone = new T.DodecahedronGeometry(1, 1),
+  cone = grass(),
+  pole = new T.CylinderGeometry(1, 1, 1, 18);
 function mesh(geo, c, x, y, z, w = 1, h = 1, d = 1, parent = scene) {
   if (!materials.has(c))
     materials.set(
@@ -41,6 +53,18 @@ function mesh(geo, c, x, y, z, w = 1, h = 1, d = 1, parent = scene) {
         : new T.MeshStandardMaterial({ color: c, flatShading: true }),
     );
   let m = new T.Mesh(geo, materials.get(c));
+  if (geo === stone) {
+    m.material.flatShading = false;
+    finish(m.material, "stone", 0.026);
+  }
+  if (
+    [
+      0x855336, 0x754831, 0x795740, 0x654c3d, 0x503f34, 0x503c30, 0xbd9257,
+      0x493223,
+    ].includes(c)
+  )
+    finish(m.material, "wood", 0.012);
+  if ([0xb57139, 0x392c26].includes(c)) finish(m.material, "cloth", 0.016);
   m.position.set(x, y, z);
   m.scale.set(w, h, d);
   parent.add(m);
@@ -55,63 +79,13 @@ function glow(x, y, z, power, range) {
   return l;
 }
 const ground = box(0x38483f, 0, -0.51, 21, 90, 1, 42);
-const soil = document.createElement("canvas");
-soil.width = soil.height = 512;
-const brush = soil.getContext("2d");
-brush.fillStyle = "#b4bcae";
-brush.fillRect(0, 0, 512, 512);
+const panorama = environment(scene, ground);
 let terrainSeed = 150;
 function jitter() {
   terrainSeed = (1664525 * terrainSeed + 1013904223) >>> 0;
   return terrainSeed / 4294967296;
 }
-for (let i = 0; i < 29000; i++) {
-  brush.fillStyle = i % 2 ? "#15181238" : "#fff8d833";
-  brush.fillRect(
-    jitter() * 512,
-    jitter() * 512,
-    1 + jitter() * 5,
-    1 + jitter() * 4,
-  );
-}
-const tex = new T.CanvasTexture(soil);
-tex.wrapS = tex.wrapT = T.RepeatWrapping;
-tex.repeat.set(12, 6);
-ground.material.map = tex;
-const pools = new T.MeshStandardMaterial({
-  color: 0x405354,
-  metalness: 0.12,
-  roughness: 0.24,
-  transparent: true,
-  opacity: 0.53,
-});
-for (let i = 0; i < 64; i++) {
-  const puddle = new T.Mesh(new T.CircleGeometry(1, 12), pools);
-  puddle.position.set(
-    jitter() * 24 - 12,
-    -0.007 + i * 0.00001,
-    1 + jitter() * 14,
-  );
-  puddle.rotation.x = -Math.PI / 2;
-  puddle.scale.set(0.18 + jitter() * 0.8, 0.08 + jitter() * 0.36, 1);
-  scene.add(puddle);
-}
 
-for (let i = 0; i < 62; i++) {
-  let a = i * 2.4,
-    r = 52 + rand() * 37,
-    h = 13 + rand() * 47;
-  mesh(
-    cone,
-    0x273f48,
-    Math.sin(a) * r,
-    -4,
-    Math.cos(a) * r - 7,
-    16 + rand() * 18,
-    h * 1.75,
-    19,
-  ).rotation.y = a;
-}
 const batches = new Map(),
   dummy = new T.Object3D();
 function batch(g, c, x, y, z, w, h, d, a = 0) {
@@ -123,22 +97,10 @@ function batch(g, c, x, y, z, w, h, d, a = 0) {
   dummy.updateMatrix();
   batches.get(id).list.push(dummy.matrix.clone());
 }
+const grove = [];
 function pine(x, y, z, h) {
-  batch(pole, 0x372f2c, x, y + 0.32 * h, z, h * 0.025, h * 0.64, h * 0.025);
-  for (let n = 0; n < 4; n++) {
-    let w = h * (0.19 - 0.03 * n);
-    batch(
-      cone,
-      [0x102b2d, 0x173733, 0x20433d, 0x284942][n],
-      x,
-      y + h * (0.4 + 0.156 * n),
-      z,
-      w,
-      h * 0.44,
-      w,
-      rand() * 6,
-    );
-  }
+  grove.push([x, y, z, h]);
+  for (let j = 0; j < 4; j++) rand();
 }
 for (let i = 0; i < 650; i++) {
   let x = rand() * 94 - 47,
@@ -149,8 +111,7 @@ for (let i = 0; i < 650; i++) {
   if (h) batch(stone, 0x324442, x, -1, z, 5, h, 4);
   pine(x, h * 0.48, z, 4 + rand() * 13);
 }
-for (let i = 0; i < 180; i++)
-  pine(rand() * 100 - 50, 0, -42 - rand() * 8, 4 + rand() * 12);
+trees(scene, grove);
 for (let i = 0; i < 450; i++) {
   let x = rand() * 40 - 20,
     z = rand() * 0.9 - 0.55,
@@ -162,13 +123,14 @@ for (let i = 0; i < 3500; i++) {
   let x = rand() * 32 - 16,
     z = rand() * 20;
   if (Math.abs(x) < 8 && z < 13 && rand() < 0.85) continue;
-  batch(cone, 0x526347, x, 0, z, 0.06, 0.08 + rand() * 0.4, 0.09, rand() * 6);
+  if (Math.abs(x - 2) < 1.4 && z < 1.45) continue;
+  batch(cone, 0x566233, x, 0, z, 0.14, 0.08 + rand() * 0.26, 0.14, rand() * 6);
 }
 for (let i = 0; i < 800; i++) {
   let u = jitter() * 36 - 18,
     v = jitter() * 18;
   if (Math.abs(u) < 9 && v < 12) continue;
-  const h = 0.1 + jitter() * 0.45;
+  const h = 0.06 + jitter() * 0.21;
   batch(stone, i % 2 ? 0x344434 : 0x415540, u, 0, v, h * 1.25, h, h * 0.92);
 }
 for (let { g, c, list } of batches.values()) {
@@ -177,11 +139,17 @@ for (let { g, c, list } of batches.values()) {
     new T.MeshStandardMaterial({ color: c, flatShading: true }),
     list.length,
   );
+  if (g === stone) {
+    inst.material.flatShading = false;
+    finish(inst.material, "stone", 0.03);
+  }
+  if (g === cone) inst.material.side = T.DoubleSide;
   list.forEach((m, i) => inst.setMatrixAt(i, m));
   scene.add(inst);
 }
 const water = new T.ShaderMaterial({
   uniforms: {
+    ridge: { value: horizon },
     clock: { value: 0 },
     dusk: { value: 1 },
     fogCol: { value: scene.fog.color },
@@ -190,7 +158,7 @@ const water = new T.ShaderMaterial({
 varying vec3 wp;
 void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
   fragmentShader: `
-varying vec3 wp;uniform float clock,dusk;uniform vec3 fogCol;
+varying vec3 wp;uniform sampler2D ridge; uniform float clock,dusk;uniform vec3 fogCol;
 float hash(vec2 p){return fract(sin(dot(p,vec2(27.3,58.1)))*4375.3);}
 void main(){
  vec2 p=wp.xz;float t=clock;
@@ -202,7 +170,10 @@ void main(){
  vec3 col=mix(vec3(.006,.038,.045)*dusk,fogCol*.72,fr*(.81+.19*w));
  col+=dusk*(ring*.085+pow(max(0.,w),5.)*.09);
  col+=vec3(1.,.42,.12)*exp(-abs(p.x-2.+.42*w)*4.+p.y*.33)*.16*(w+1.);
- col=mix(col,fogCol,smoothstep(12.,66.,distance(wp,cameraPosition)));
+ float a=atan(v.x,v.z);
+ vec3 reflected=texture2D(ridge,vec2(.5-a/3.14159+w*.005,.132+v.y*.96+w*.03)).rgb;
+ col=mix(col,reflected*dusk*.71,fr*.88);
+ col+=vec3(.32,.45,.56)*dusk*pow(max(w,0.),8.)*.13;
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
 }`,
@@ -215,10 +186,11 @@ scene.add(lake);
 for (let i = 0; i < 20; i++)
   box(i % 2 ? 0x795740 : 0x654c3d, 2, 0.07, 1 - i * 0.36, 2.2, 0.15, 0.34);
 function lantern(x, y, z) {
-  box(0x2c251c, x, y, z, 0.12, 0.95, 0.12);
-  box("#ffd590", x, y + 0.63, z, 0.2, 0.33, 0.2);
-  box(0x312d29, x, y + 0.83, z, 0.29, 0.06, 0.29);
-  glow(x, y + 0.68, z, 5, 5);
+  let table = x === -1,
+    b = table ? 0.92 : 1;
+  if (!table) mesh(pole, 0x493223, x, 0.5, z, 0.057, 1, 0.057);
+  torch(scene, x, b, z);
+  glow(x, b + 0.24, z, table ? 2.6 : 4, 5);
 }
 for (let i = 0; i < 4; i++)
   for (let x of [1, 3])
@@ -228,8 +200,7 @@ lantern(3, 0.54, 1);
 // Canvas tent
 function tent(x, z, c) {
   for (let s of [-1, 1]) {
-    let side = box(c, x + s * 0.89, 1.14, z, 0.09, 2.94, 3.65);
-    side.rotation.z = s * 0.67;
+    rainFly(scene, x, z, c, s);
     box(0x4c3726, x + s * 1.76, 0.07, z, 0.09, 0.14, 3.7);
   }
   let face = new T.Shape();
@@ -247,9 +218,44 @@ function tent(x, z, c) {
 tent(-4.9, 4.7, 0xc1833e);
 tent(-8.8, 6.2, 0x596c5b);
 // Car
-box(0x526d6b, 7, 0.82, 9, 2.2, 0.91, 4.5);
-box(0x243a43, 7, 1.57, 9.33, 2.04, 0.78, 3.42);
-box(0x687f7b, 7, 2.01, 9.33, 2.19, 0.15, 3.56);
+function rounded(c, x, y, z, w, h, d, r) {
+  let m = mesh(new RoundedBoxGeometry(w, h, d, 4, r), c, x, y, z);
+  m.material.flatShading = false;
+  m.material.roughness = 0.29;
+  m.material.metalness = 0.28;
+  return m;
+}
+for (let s of [-1, 1]) {
+  for (let j of [-1, 1]) {
+    rounded(
+      0x283335,
+      7 + s * 1.09,
+      0.96,
+      9.24 + j * 0.77,
+      0.073,
+      0.07,
+      0.27,
+      0.028,
+    );
+    for (let k = 0; k < 7; k++) {
+      let a = (k * Math.PI) / 3.5;
+      box(
+        0x394348,
+        7 + s * 1.22,
+        0.46 + 0.147 * Math.cos(a),
+        9 + j * 1.45 + 0.147 * Math.sin(a),
+        0.03,
+        0.092,
+        0.044,
+      ).rotation.x = a;
+    }
+  }
+  rounded(0x242b29, 7 + s * 1.09, 0.41, 9, 0.12, 0.12, 1.93, 0.04);
+}
+
+rounded(0x526d6b, 7, 0.82, 9, 2.2, 0.91, 4.5, 0.21);
+rounded(0x243a43, 7, 1.57, 9.33, 2.04, 0.78, 3.42, 0.19);
+rounded(0x687f7b, 7, 2.01, 9.33, 2.19, 0.15, 3.56, 0.07);
 for (let s of [-1, 1]) {
   for (let a of [-1, 1])
     mesh(
@@ -266,25 +272,108 @@ for (let s of [-1, 1]) {
   box("#fa5328", 7 + s * 0.8, 0.99, 11.26, 0.36, 0.25, 0.05);
   box("#ffe3ad", 7 + s * 0.75, 1, 6.73, 0.52, 0.23, 0.05);
 }
-box(0x263139, 7, 2.21, 9.5, 1.61, 0.33, 2.47);
+rounded(0x263139, 7, 2.21, 9.5, 1.61, 0.33, 2.47, 0.16);
 box(0x362820, 6.87, 1.53, 7.12, 0.7, 0.48, 0.38);
 box("#eca958", 6.87, 1.65, 6.91, 0.53, 0.08, 0.04);
 box(0x191f22, 7.11, 2, 7.1, 0.015, 0.71, 0.015);
+for (let s of [-1, 1]) {
+  for (let a of [-1, 1]) {
+    rounded(
+      0x354348,
+      7 + s * 1.014,
+      1.58,
+      9.32 + a * 1.49,
+      0.09,
+      0.8,
+      0.18,
+      0.04,
+    );
+    rounded(
+      0x283436,
+      7 + s * 1.088,
+      1.188,
+      9.2 + a * 0.74,
+      0.042,
+      0.049,
+      1.5,
+      0.018,
+    );
+    let tire = new T.Mesh(
+      new T.TorusGeometry(0.378, 0.091, 12, 42),
+      new T.MeshStandardMaterial({ color: 0x171819 }),
+    );
+    tire.position.set(7 + s * 1.118, 0.46, 9 + a * 1.45);
+    tire.rotation.y = Math.PI / 2;
+    scene.add(tire);
+    mesh(
+      pole,
+      0x353938,
+      7 + s * 1.24,
+      0.46,
+      9 + a * 1.45,
+      0.065,
+      0.028,
+      0.065,
+    ).rotation.z = Math.PI / 2;
+  }
+  rounded(0x1f2829, 7 + s * 1.093, 0.76, 9.1, 0.02, 0.74, 0.015, 0.005);
+  rounded(0x222729, 7 + s * 0.992, 1.954, 9.33, 0.09, 0.085, 3.28, 0.035);
+  rounded(0x2b3333, 7 + s * 0.75, 2.079, 9.39, 0.067, 0.08, 3.26, 0.026);
+  rounded(0x323b3c, 7, 0.48, 9 + s * 2.19, 2.12, 0.24, 0.27, 0.085);
+}
+rounded(0x526d6b, 7, 1.23, 9, 2.18, 0.125, 4.23, 0.055);
+const glass = materials.get(0x243a43);
+glass.map = horizon;
+glass.color.setHex(0x789199);
+glass.roughness = 0.18;
 // Table
-box(0x986543, -1, 0.85, 6.5, 2.65, 0.12, 1.3);
+for (let i = 0; i < 9; i++)
+  box(
+    i % 2 ? 0x855336 : 0x754831,
+    -1,
+    0.85,
+    5.924 + i * 0.144,
+    2.65,
+    0.12,
+    0.14,
+  );
 for (let x of [-2.1, 0.1])
   for (let z of [6, 7]) box(0x362d25, x, 0.4, z, 0.1, 0.85, 0.1);
-for (let i = 0; i < 4; i++)
-  mesh(
-    pole,
-    0xd5c8ab,
-    -1.7 + (i % 2) * 1.4,
-    0.97,
-    6.14 + Math.floor(i / 2) * 0.7,
-    0.19,
-    0.13,
-    0.19,
+for (let i = 0; i < 4; i++) {
+  let profile = [
+    [0, 0.008],
+    [0.066, 0.008],
+    [0.082, 0.021],
+    [0.118, 0.055],
+    [0.136, 0.102],
+    [0.132, 0.108],
+    [0.125, 0.102],
+    [0.107, 0.055],
+    [0.069, 0.022],
+    [0, 0.018],
+  ];
+  let bowl = new T.Mesh(
+    new T.LatheGeometry(
+      profile.map((a) => new T.Vector2(...a)),
+      40,
+    ),
+    new T.MeshStandardMaterial({
+      color: 0xccbca4,
+      roughness: 0.28,
+      side: T.DoubleSide,
+    }),
   );
+  bowl.position.set(-1.7 + (i % 2) * 1.4, 0.91, 6.14 + Math.floor(i / 2) * 0.7);
+  scene.add(bowl);
+  const rim = new T.Mesh(
+    new T.TorusGeometry(0.134, 0.003, 6, 36),
+    new T.MeshStandardMaterial({ color: 0x334957 }),
+  );
+  rim.position.copy(bowl.position);
+  rim.position.y += 0.105;
+  rim.rotation.x = 1.57;
+  scene.add(rim);
+}
 lantern(-1, 0.54, 6.5);
 for (let i = 0; i < 9; i++)
   rock(
@@ -296,56 +385,14 @@ for (let i = 0; i < 9; i++)
     0.24,
     0.32,
   );
-const flames = [];
-for (let i = 0; i < 10; i++)
-  flames.push(
-    mesh(
-      cone,
-      i % 2 ? "#ff7d2b" : "#ffcf63",
-      2.4 + rand() * 0.6 - 0.3,
-      0.4,
-      5.72 + rand() * 0.56,
-      0.18,
-      0.75,
-      0.22,
-    ),
-  );
+const flicker = hearth(scene);
+flicker(0);
 const fire = glow(2.4, 1, 6, 11, 8);
-function person(x, z, c, h) {
-  let p = new T.Group();
-  scene.add(p);
-  p.position.set(x, 0, z);
-  p.scale.setScalar(h);
-  for (let s of [-1, 1]) {
-    box(0x25333d, s * 0.12, 0.37, 0, 0.2, 0.74, 0.23, p);
-    box(c, s * 0.3, 1, 0, 0.15, 0.67, 0.27, p);
-    box(0x292624, s * 0.12, 0.09, 0.04, 0.22, 0.18, 0.32, p);
-  }
-  box(c, 0, 1, 0, 0.49, 0.72, 0.34, p);
-  rock(c, 0, 1.34, -0.12, 0.36, 0.26, 0.31, p);
-  rock(0xc18b6e, 0, 1.53, 0.04, 0.244, 0.26, 0.23, p);
-  rock(0x2c2423, 0, 1.67, -0.03, 0.28, 0.19, 0.28, p);
-  return p;
-}
 const family = [
-  person(-2.6, 5.6, 0xb46d47, 1),
-  person(4.2, 2, 0xc79a39, 0.68),
-  person(-1, 1.25, 0x6e879c, 0.93),
+  makeHiker(scene, -2.6, 5.6, 0),
+  makeHiker(scene, 4.2, 2, 2),
+  makeHiker(scene, -1, 1.25, 1),
 ];
-// Campsite details
-for (const [i, p] of family.entries()) {
-  for (let s of [-1, 1]) {
-    rock(0x231d1a, 0.09 * s, 1.54, 0.239, 0.021, 0.028, 0.018, p);
-    rock(0xb88465, 0.3 * s, 0.65, 0.01, 0.082, 0.11, 0.093, p);
-    box(0xe1c390, 0.3 * s, 0.81, 0, 0.16, 0.05, 0.28, p);
-  }
-  box(0x313d43, 0, 0.99, 0.18, 0.018, 0.65, 0.02, p);
-  rock(0x70463b, 0, 1.44, 0.224, 0.047, 0.011, 0.018, p);
-  if (i === 1) {
-    rock(0xd69629, 0, 1.72, 0, 0.3, 0.19, 0.3, p);
-    box(0xe7ab35, 0, 1.66, 0.22, 0.46, 0.04, 0.29, p);
-  } else rock(0x292121, 0, 1.46, -0.21, 0.24, 0.31, 0.18, p);
-}
 for (const [u, v] of [
   [-4.9, 4.7],
   [-8.8, 6.2],
@@ -356,7 +403,7 @@ for (const [u, v] of [
   door.lineTo(0, 1.84);
   door.closePath();
   mesh(new T.ShapeGeometry(door), 0x392c26, u, 0, v + 1.81);
-  box(0xd8bb86, u, 0.9, v + 1.83, 0.022, 1.8, 0.02);
+  box(0xd8bb86, u, 0.9, v + 1.83, 0.014, 1.8, 0.02);
   for (let s of [-1, 1]) {
     box(0xdfb578, u + s * 0.92, 1.14, v + 1.85, 0.046, 2.99, 0.046).rotation.z =
       s * 0.67;
@@ -386,22 +433,32 @@ for (let s of [-1, 1]) {
 for (let j = 0; j < 4; j++)
   box(0x192127, 7, 0.67 + j * 0.095, 6.73, 0.84, 0.04, 0.06);
 for (let j = 0; j < 7; j++) {
-  const u = -3.8 + j * 1.38,
+  const u = -2.34 + j * 1.15,
     v = 5.4 + 0.08 * (j - 3) ** 2;
   box(
     0x332d25,
     u,
     2.84 + 0.08 * (j - 3) ** 2,
     5.4,
-    1.43,
+    1.22,
     0.025,
     0.025,
-  ).rotation.z = (j - 3) * 0.116;
+  ).rotation.z = (j - 3) * 0.136;
   mesh(pole, 0x433121, u, v - 2.64, 5.4, 0.014, 0.16, 0.014);
-  rock("#ffda91", u, v - 2.78, 5.4, 0.07, 0.095, 0.07);
+  halo(scene, u, v - 2.78, 5.4, 0.94, 0.65);
+  mesh(
+    new T.SphereGeometry(1, 12, 8),
+    "#fff1bb",
+    u,
+    v - 2.78,
+    5.4,
+    0.07,
+    0.095,
+    0.07,
+  );
 }
-for (let u of [-4.49, 5.17])
-  mesh(pole, 0x463b2b, u, 1.91, 5.4, 0.039, 3.82, 0.039);
+for (let u of [-2.915, 5.135])
+  mesh(pole, 0x463b2b, u, 1.93, 5.4, 0.032, 3.86, 0.039);
 for (let i = 0; i < 4; i++)
   for (let s of [0, 1])
     box(
@@ -409,13 +466,14 @@ for (let i = 0; i < 4; i++)
       -1.39 + (i % 2) * 1.4 + s * 0.042,
       0.932,
       6.14 + Math.floor(i / 2) * 0.7,
-      0.022,
+      0.014,
       0.018,
       0.4,
     );
 const shadowMat = new T.MeshBasicMaterial({
   transparent: true,
-  opacity: 0.27,
+  map: contact,
+  opacity: 0.83,
   color: 0x06131a,
   depthWrite: false,
 });
@@ -427,7 +485,7 @@ for (const [u, v, w, d] of [
   [2.4, 6, 1.2, 1.2],
   ...family.map((p) => [p.position.x, p.position.z, 0.48, 0.32]),
 ]) {
-  let m = new T.Mesh(new T.CircleGeometry(1, 18), shadowMat);
+  let m = new T.Mesh(new T.PlaneGeometry(2.4, 2.4), shadowMat);
   m.rotation.x = -Math.PI / 2;
   m.position.set(u, 0.003, v);
   m.scale.set(w, d, 1);
@@ -520,9 +578,8 @@ const chapter = [0, 0, 1, 2, 3, 4, 1, 2, 2, 3, 3];
 const flying = () => [4, 9, 10].includes(step);
 let answer = false,
   turnFrom = 0;
-const twin = person(4.2, 2, 0xc79a39, 0.68);
+const twin = makeHiker(scene, 4.2, 2, 2);
 twin.visible = false;
-for (const m of family[1].children.slice(10)) twin.add(m.clone());
 const ruins = new T.Group();
 scene.add(ruins);
 for (let row = 0; row < 4; row++)
@@ -701,6 +758,7 @@ function change(m) {
     scene.fog.color.setHex(0x859fa8);
     scene.background.copy(scene.fog.color);
     water.uniforms.dusk.value = 1;
+    panorama.color.setScalar(1);
     family[1].position.set(4.2, 0, 2);
     family[2].position.set(-1, 0, 1.25);
     lake.visible = true;
@@ -773,6 +831,7 @@ function start() {
   scene.fog.color.setHex(0x859fa8);
   scene.background.copy(scene.fog.color);
   water.uniforms.dusk.value = 1;
+  panorama.color.setScalar(1);
   light.visible = false;
   renderer.render(scene, cam);
   answer = false;
@@ -1211,9 +1270,10 @@ function frame(ms) {
   water.uniforms.clock.value = clock;
   water.uniforms.dusk.value = dusk;
   fire.intensity = 10 + Math.sin(clock * 17) * 1.6;
-  flames.forEach(
-    (m, i) => (m.scale.y = 0.72 + 0.28 * Math.sin(clock * 11 + i * 2)),
-  );
+  flicker(clock);
+  panorama.color.setScalar(dusk);
+  for (let p of [...family, twin])
+    p.userData.idle(clock, Math.hypot(x - p.position.x, z - p.position.z));
   twin.rotation.y = Math.atan2(x - 4.2, z - 2);
   family.forEach(
     (p) => (p.rotation.y = Math.atan2(x - p.position.x, z - p.position.z)),
@@ -1229,9 +1289,39 @@ function frame(ms) {
   rainGeo.attributes.position.needsUpdate = true;
   renderer.render(scene, cam);
 }
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFShadowMap;
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, {
+  left: -14,
+  right: 14,
+  top: 14,
+  bottom: -14,
+  near: 0.2,
+  far: 40,
+});
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.normalBias = 0.022;
+sun.shadow.bias = -0.00085;
+scene.traverse((o) => {
+  if (
+    o.isMesh &&
+    !o.isInstancedMesh &&
+    o.material.isMeshStandardMaterial &&
+    !o.material.transparent
+  ) {
+    o.castShadow = o !== ground;
+    o.receiveShadow = true;
+  }
+});
 cam.position.set(0, 1.62, 11);
 cam.rotation.x = -0.13;
 wave.visible = false;
+T.DefaultLoadingManager.onLoad = () => {
+  renderer.render(scene, cam);
+  document.body.dataset.ready = "yes";
+};
 renderer.render(scene, cam);
 addEventListener("resize", () => renderer.render(scene, cam));
 requestAnimationFrame(frame);
@@ -1260,3 +1350,4 @@ document.addEventListener(
   },
   true,
 );
+

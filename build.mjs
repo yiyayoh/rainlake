@@ -4,6 +4,7 @@ const js = (
   await build({
     entryPoints: ["game.js"],
     bundle: true,
+    loader: { ".png": "dataurl" },
     minify: true,
     write: false,
     format: "iife",

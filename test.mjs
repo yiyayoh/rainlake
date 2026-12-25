@@ -28,6 +28,10 @@ try {
     await p.goto(
       pathToFileURL(process.env.GAME || process.cwd() + "/play.html").href,
     );
+    await p.waitForSelector("body[data-ready=yes]", {
+      state: "attached",
+      timeout: 10000,
+    });
     const tick = (n = 1) => p.evaluate((n) => tick(n), n);
     const click = async (s) => {
       let l = p.locator(s);
