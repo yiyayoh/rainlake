@@ -1,4 +1,4 @@
-import { Camera, preload } from "./cinema/lens.js";
+import { Camera, preload, ensureScene } from "./cinema/lens.js";
 const $ = (id) => document.getElementById(id),
   canvas = $("world"),
   clip = $("clip"),
@@ -24,7 +24,8 @@ let step = 0,
   gain,
   drag = null,
   x = 0.5,
-  z = 0.8;
+  z = 0.8,
+  obsTimer = 0;
 const saveKey = "rainlake.cinema.5";
 const locations = {
   home: "餐桌",
@@ -76,10 +77,61 @@ const tasks = [
   ["18:51", "航拍调查 · 扫描东侧回波", 5, -10, "扫描屋脊"],
   ["18:56", "沿石道寻找西侧回波", -5, -16, "辨认碑文"],
 ];
+
+const observations = {
+  home: [
+    [0.32, 0.78, 0.14, "搪瓷锅里的菌菇汤咕嘟冒着热气，雨点敲在天幕上密密麻麻。"],
+    [0.62, 0.71, 0.1, "马灯玻璃罩上凝了一层细水雾，火苗在潮气里轻轻晃着。"],
+    [0.5, 0.22, 0.18, "对岸山林被雨雾压低了半截，湖面泛着冷青色。"],
+  ],
+  supper: [
+    [0.41, 0.65, 0.12, "灶火把锅沿烘得发暖，热气一升出天幕就被山雨打散了。"],
+    [0.15, 0.45, 0.14, "帐篷里留着一盏小暖灯，帆布外侧顺着褶皱往下滴水。"],
+  ],
+  shore: [
+    [0.1, 0.46, 0.13, "栈桥木板早被淋透了，灯影在水面上拖出一道暗金色。"],
+    [0.54, 0.66, 0.11, "沾满雨珠的红枫叶落了满岸，踩上去湿滑又安静。"],
+  ],
+  tent: [
+    [0.2, 0.6, 0.12, "提灯底座沾着湿碎石，暖光勉强照亮帐门前这一小片泥地。"],
+    [0.86, 0.36, 0.15, "湖风从帐篷侧边灌过来，雨丝斜斜掠过水面。"],
+  ],
+  dock: [
+    [0.28, 0.66, 0.12, "铁皮马灯被雨水打得发凉，暖光把湿木板照得像涂了一层油。"],
+    [0.55, 0.45, 0.11, "尽头那盏灯隔着雨幕微微发晕，再往前就是深不见底的湖心。"],
+  ],
+  car: [
+    [0.2, 0.55, 0.18, "进山的碎石路积满了水洼，林子深处只剩一盏孤零零的路灯。"],
+    [0.75, 0.25, 0.18, "雨刮器停在前挡风玻璃上，水珠顺着车窗一道道往下滑。"],
+  ],
+  pilot: [
+    [0.64, 0.78, 0.12, "木桩上的马灯和折叠机身都沾了细雨珠，湖风比刚才更凉了。"],
+  ],
+  bank: [
+    [0.25, 0.72, 0.2, "岸边湿石块映着营地漏过来的微光，雨水把落叶拍在泥里。"],
+  ],
+};
+
+function observe(text) {
+  const el = $("observe");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(obsTimer);
+  obsTimer = setTimeout(() => el.classList.remove("show"), 3400);
+}
+
+function clearObserve() {
+  const el = $("observe");
+  if (!el) return;
+  clearTimeout(obsTimer);
+  el.classList.remove("show");
+}
+
 function audio() {
   if (!window.AudioContext) return;
   if (ctx) {
-    ctx.resume();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
     return;
   }
   ctx = new AudioContext();
@@ -141,6 +193,7 @@ function knock(count) {
   }
 }
 function dialog(title, body, arr) {
+  clearObserve();
   change("dialog");
   $("speaker").textContent = title;
   $("story").textContent = body;
@@ -167,6 +220,9 @@ function start() {
   channel = 0;
   heard = false;
   light.visible = false;
+  try {
+    if (!history.state?.rainlake) history.pushState({ rainlake: true }, "");
+  } catch {}
 
   dialog(
     "雨湖营地　·　17:40",
@@ -391,6 +447,7 @@ function align() {
   }
 }
 function visit(id) {
+  clearObserve();
   place = id;
   view.set(id === "home" && mode === "home" ? "home" : backdrop());
   if (mode === "play") {
@@ -449,6 +506,9 @@ function resume() {
     } = d);
     light.visible = d.lit;
     audio();
+    try {
+      if (!history.state?.rainlake) history.pushState({ rainlake: true }, "");
+    } catch {}
     play();
   } catch {
     start();
@@ -457,6 +517,7 @@ function resume() {
 function change(next) {
   keys.clear();
   drag = null;
+  clearObserve();
   mode = next;
   camera = false;
   $("album").hidden = true;
@@ -521,7 +582,7 @@ function refresh() {
     ? "拖动空移或按 WASD 飞行　·　让十字对准回波"
     : camera
       ? "拖动取景　·　滚轮或 ＋ － 变焦　·　再点手机退出"
-      : "点击地点移动　·　拖动环视　·　滚轮变焦　·　E 互动";
+      : "点击地点移动　·　拖动环视　·　点按景物细看　·　E 互动";
   buttons();
 }
 function buttons() {
@@ -549,6 +610,7 @@ function lamp() {
 function phone() {
   if (mode !== "play" || flying()) return;
   camera = !camera;
+  clearObserve();
   if (camera && ready() && step === 6) {
     view.fx = 0.52;
     view.fy = 0.54;
@@ -683,6 +745,7 @@ canvas.onwheel = (e) => {
   zoom(e.deltaY > 0 ? 0.9 : 1.12);
 };
 canvas.onpointerdown = (e) => {
+  if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
   if (mode !== "play") return;
   canvas.setPointerCapture(e.pointerId);
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, total: 0 };
@@ -713,6 +776,15 @@ canvas.onpointerup = (e) => {
   if (step === 7 && !turned) return;
   if (ready() && Math.hypot(u - sites[step][0], v - sites[step][1]) < 0.14)
     return interact();
+  const list = observations[view.key];
+  if (list) {
+    for (const [ou, ov, rad, text] of list) {
+      if (Math.hypot(u - ou, v - ov) < rad) {
+        observe(text);
+        return;
+      }
+    }
+  }
   if (view.key === "home") {
     if (u > 0.74 && v < 0.7) visit("shore");
     else if (u > 0.4 && u < 0.64 && v < 0.57) visit("dock");
@@ -721,6 +793,7 @@ canvas.onpointerup = (e) => {
 };
 canvas.onlostpointercapture = () => (drag = null);
 addEventListener("keydown", (e) => {
+  if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
   if (mode !== "play") return;
   if (e.code.startsWith("Arrow")) e.preventDefault();
   keys.add(e.code);
@@ -741,7 +814,33 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => keys.clear());
-addEventListener("resize", () => view.resize());
+function handleViewportChange() {
+  view.resize();
+  if (mode === "play") buttons();
+}
+addEventListener("resize", handleViewportChange);
+addEventListener("orientationchange", () => setTimeout(handleViewportChange, 120));
+if (window.visualViewport)
+  window.visualViewport.addEventListener("resize", handleViewportChange);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && ctx && ctx.state === "suspended" && !muted)
+    ctx.resume().catch(() => {});
+});
+addEventListener("popstate", () => {
+  if (mode === "play") {
+    if (camera) {
+      phone();
+      try {
+        history.pushState({ rainlake: true }, "");
+      } catch {}
+    } else {
+      pause();
+      try {
+        history.pushState({ rainlake: true }, "");
+      } catch {}
+    }
+  }
+});
 let last = 0;
 function render(ms) {
   const air = flying() && mode !== "home";

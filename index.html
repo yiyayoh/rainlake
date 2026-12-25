@@ -179,11 +179,12 @@
       #finder,
       #scan,
       #zoom,
-      #loc {
+      #loc,
+      #observe {
         position: absolute;
       }
       #quest {
-        left: 4%;
+        left: max(4%, env(safe-area-inset-left));
         top: max(5%, env(safe-area-inset-top));
         padding-left: 16px;
         border-left: 2px solid var(--gold);
@@ -198,7 +199,7 @@
         letter-spacing: 0.12em;
       }
       #tools {
-        top: 5%;
+        top: max(5%, env(safe-area-inset-top));
         right: max(4%, env(safe-area-inset-right));
         display: flex;
         gap: 5px;
@@ -223,7 +224,7 @@
       }
       #nav {
         display: flex;
-        bottom: 7%;
+        bottom: max(7%, calc(env(safe-area-inset-bottom) + 18px));
         left: 50%;
         transform: translateX(-50%);
         background: #0c171aae;
@@ -264,9 +265,30 @@
         text-align: center;
         font-size: 11px;
       }
+      #observe {
+        left: 50%;
+        bottom: 16%;
+        transform: translateX(-50%);
+        max-width: min(560px, 88vw);
+        padding: 9px 18px;
+        border-radius: 4px;
+        border: 1px solid #edeee326;
+        background: #061215c4;
+        backdrop-filter: blur(10px);
+        color: #f3eedc;
+        font: 14px/1.6 var(--serif);
+        letter-spacing: 0.08em;
+        text-align: center;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+      }
+      #observe.show {
+        opacity: 1;
+      }
       #zoom {
-        bottom: 7%;
-        right: 4%;
+        bottom: max(7%, calc(env(safe-area-inset-bottom) + 18px));
+        right: max(4%, env(safe-area-inset-right));
         display: flex;
         gap: 3px;
       }
@@ -418,7 +440,7 @@
           flex-direction: column;
         }
         #nav {
-          bottom: 11%;
+          bottom: calc(11% + env(safe-area-inset-bottom));
           max-width: 98vw;
         }
         #nav button {
@@ -427,6 +449,10 @@
         }
         #hint {
           display: none;
+        }
+        #observe {
+          bottom: calc(20% + env(safe-area-inset-bottom));
+          font-size: 13px;
         }
         #goal {
           font-size: 17px;
@@ -446,11 +472,17 @@
         }
         #quest {
           background: linear-gradient(90deg, #0004, transparent);
+          max-width: 86vw;
         }
       }
       @media (max-height: 490px) {
         #hint {
           display: none;
+        }
+        #observe {
+          bottom: 18%;
+          padding: 6px 14px;
+          font-size: 13px;
         }
         .panel {
           padding: 12px 17px;
@@ -530,6 +562,7 @@
         ><button id="minus" aria-label="缩小">−</button>
       </div>
       <button id="turn" hidden>↶　回头</button><button id="act" hidden></button>
+      <div id="observe" aria-live="polite"></div>
       <div id="hint"></div>
     </div>
     <section id="home">
@@ -541,7 +574,7 @@
         <button id="resume" hidden>继续</button>
       </div>
       <div id="foot">
-        <span>耳机体验更佳　·　含短暂闪光</span><span>V 0.5</span>
+        <span>耳机体验更佳　·　含短暂闪光</span><span>V 0.6</span>
       </div>
     </section>
     <section id="film" hidden>

@@ -12,44 +12,99 @@ const urls = { home, shore, dock, car, tent, aerial, pilot, bank, supper };
 const scenes = {
   home: {
     focus: [0.34, 0.5],
+    portraitFocus: [0.36, 0.49],
     light: [0.623, 0.705],
     steam: [0.307, 0.724],
     pond: [0.42, 0.37, 0.74, 0.49],
+    mist: [0.38, 0.27, 0.99, 0.43],
+    shelter: 0.44,
   },
   tent: {
     focus: [0.52, 0.54],
+    portraitFocus: [0.5, 0.54],
     light: [0.205, 0.562],
     pond: [0.84, 0.25, 0.99, 0.38],
+    mist: [0.68, 0.14, 0.99, 0.33],
+    shelter: 0.65,
   },
   dock: {
     focus: [0.5, 0.5],
+    portraitFocus: [0.5, 0.52],
     light: [0.276, 0.66],
-    pond: [0.79, 0.53, 0.99, 0.95],
+    farLight: [0.558, 0.445],
+    pond: [0.76, 0.52, 0.99, 0.95],
+    pondLeft: [0.02, 0.54, 0.23, 0.94],
+    mist: [0.15, 0.25, 0.95, 0.46],
   },
-  shore: { focus: [0.61, 0.47] },
-  bank: { focus: [0.71, 0.52], pond: [0.3, 0.49, 0.65, 0.66] },
+  shore: {
+    focus: [0.61, 0.47],
+    portraitFocus: [0.55, 0.49],
+    mist: [0.1, 0.08, 0.9, 0.26],
+  },
+  bank: {
+    focus: [0.71, 0.52],
+    portraitFocus: [0.7, 0.54],
+    pond: [0.26, 0.48, 0.66, 0.68],
+    mist: [0.24, 0.2, 0.95, 0.42],
+  },
   pilot: {
     focus: [0.38, 0.42],
+    portraitFocus: [0.44, 0.48],
     light: [0.635, 0.83],
     pond: [0.84, 0.42, 0.99, 0.95],
+    mist: [0.44, 0.14, 0.96, 0.36],
   },
   supper: {
     focus: [0.46, 0.53],
+    portraitFocus: [0.46, 0.53],
     light: [0.473, 0.63],
     steam: [0.414, 0.59],
-    pond: [0.89, 0.61, 0.99, 0.95],
+    pond: [0.87, 0.61, 0.99, 0.95],
+    mist: [0.62, 0.18, 0.99, 0.42],
+    shelter: 0.59,
   },
-  car: { focus: [0.605, 0.59], light: [0.64, 0.57] },
-  aerial: { focus: [0.5, 0.5] },
+  car: {
+    focus: [0.605, 0.59],
+    portraitFocus: [0.58, 0.58],
+    light: [0.64, 0.57],
+  },
+  aerial: { focus: [0.5, 0.5], portraitFocus: [0.5, 0.5] },
 };
+
 const clamp = (x, a, b) => Math.min(b, Math.max(x, a));
 const images = {};
+const pending = {};
+
 function load(name) {
+  if (pending[name]) return pending[name];
   const img = (images[name] = new Image());
+  img.decoding = "async";
   img.src = urls[name];
-  return img.decode();
+  pending[name] = img.decode().catch(() => {
+    if (img.complete && img.naturalWidth) return;
+    throw new Error("decode failed: " + name);
+  });
+  return pending[name];
 }
-export const preload = Promise.all(Object.keys(urls).map(load));
+
+export const preload = load("home").then(() => {
+  const rest = Object.keys(urls).filter((k) => k !== "home");
+  const warm = (idx) => {
+    if (idx >= rest.length) return;
+    load(rest[idx]).catch(() => {}).finally(() => {
+      const next = () => warm(idx + 1);
+      if (typeof requestIdleCallback === "function")
+        requestIdleCallback(next, { timeout: 600 });
+      else setTimeout(next, 40);
+    });
+  };
+  warm(0);
+});
+
+export function ensureScene(name) {
+  return load(name);
+}
+
 function softSpot() {
   const c = document.createElement("canvas");
   c.width = c.height = 96;
@@ -62,6 +117,7 @@ function softSpot() {
   g.fillRect(0, 0, 96, 96);
   return c;
 }
+
 export class Camera {
   constructor(canvas) {
     this.c = canvas;
@@ -78,16 +134,23 @@ export class Camera {
       Math.random(),
       Math.random(),
     ]);
+    this.nearRain = Array.from({ length: 72 }, () => [
+      Math.random(),
+      Math.random(),
+      Math.random(),
+    ]);
     this.resize();
   }
   resize() {
     const scale = Math.min(
       1.6,
-      devicePixelRatio,
+      devicePixelRatio || 1,
       2250 / Math.max(innerWidth, innerHeight),
     );
     this.w = this.c.width = Math.round(innerWidth * scale);
     this.h = this.c.height = Math.round(innerHeight * scale);
+    this.g.imageSmoothingEnabled = true;
+    this.g.imageSmoothingQuality = "high";
     this.layout();
   }
   layout() {
@@ -99,6 +162,9 @@ export class Camera {
     this.oy = clamp(this.h / 2 - this.ih * this.fy, this.h - this.ih, 0);
   }
   set(key, animate = true) {
+    ensureScene(key).then(() => {
+      if (this.key === key) this.layout();
+    });
     if (this.key !== key && animate) {
       this.prev = document.createElement("canvas");
       this.prev.width = this.w;
@@ -107,7 +173,9 @@ export class Camera {
       this.fade = performance.now();
     }
     this.key = key;
-    [this.fx, this.fy] = scenes[key].focus;
+    const sc = scenes[key];
+    const portrait = innerWidth < innerHeight;
+    [this.fx, this.fy] = portrait && sc.portraitFocus ? sc.portraitFocus : sc.focus;
     this.zoom = 1.065;
     this.beam = [0.5, 0.5];
     this.layout();
@@ -131,12 +199,51 @@ export class Camera {
   local(u, v) {
     return [(u * this.w - this.ox) / this.iw, (v * this.h - this.oy) / this.ih];
   }
+  drawRipples(g, t, rect, count, offset) {
+    const [a, b, c, d] = rect;
+    for (let j = 0; j < count; j++) {
+      const [u, v, r] = this.rain[(j + offset) % this.rain.length],
+        s = (t * (0.68 + r * 0.92) + j * 0.37) % 1;
+      const cx = 1672 * (a + u * (c - a)),
+        cy = 940 * (b + v * (d - b)),
+        rx = s * (5.5 + v * 21),
+        ry = s * (0.85 + v * 3.8),
+        alpha = 0.27 * (1 - s) * Math.min(1, s * 5);
+      g.beginPath();
+      g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      g.strokeStyle = "rgba(206,234,240," + alpha.toFixed(3) + ")";
+      g.lineWidth = 0.85;
+      g.stroke();
+      if (s > 0.28 && s < 0.82) {
+        g.beginPath();
+        g.ellipse(cx, cy, rx * 0.54, ry * 0.54, 0, 0, Math.PI * 2);
+        g.strokeStyle = "rgba(218,240,245," + (alpha * 0.45).toFixed(3) + ")";
+        g.stroke();
+      }
+    }
+  }
+  drawLanternGlow(g, t, pos, radius, intensity = 1) {
+    const x = pos[0] * 1672,
+      y = pos[1] * 940;
+    const flicker =
+      0.21 + 0.042 * Math.sin(t * 7.8) + 0.028 * Math.cos(t * 13.7);
+    g.globalCompositeOperation = "screen";
+    const glow = g.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, "rgba(255,186,92," + (flicker * intensity).toFixed(3) + ")");
+    glow.addColorStop(
+      0.42,
+      "rgba(255,156,64," + (flicker * 0.42 * intensity).toFixed(3) + ")",
+    );
+    glow.addColorStop(1, "#ffb45500");
+    g.fillStyle = glow;
+    g.fillRect(x - radius - 1, y - radius - 1, radius * 2 + 2, radius * 2 + 2);
+  }
   draw(t, lit, dusk, drone) {
     const { g, w, h, iw, ih, ox, oy, key } = this,
       im = images[key];
     if (!im?.naturalWidth) return;
     g.drawImage(im, ox, oy, iw, ih);
-    const { light, steam, pond } = scenes[key];
+    const { light, farLight, steam, pond, pondLeft, mist, shelter } = scenes[key];
     if (dusk) {
       g.fillStyle = "rgba(1,14,27," + dusk + ")";
       g.fillRect(0, 0, w, h);
@@ -147,31 +254,31 @@ export class Camera {
       g.save();
       g.translate(ox, oy);
       g.scale(iw / 1672, ih / 940);
-      if (pond) {
-        const [a, b, c, d] = pond;
-        for (let j = 0; j < 75; j++) {
-          const [u, v, r] = this.rain[j],
-            s = (t * (0.7 + r) + j * 0.37) % 1;
-          g.beginPath();
-          g.ellipse(
-            1672 * (a + u * (c - a)),
-            940 * (b + v * (d - b)),
-            s * (6 + v * 22),
-            s * (0.9 + v * 4),
-            0,
-            0,
-            Math.PI * 2,
-          );
-          g.strokeStyle = "rgba(206,234,240," + 0.29 * (1 - s) + ")";
-          g.stroke();
+      if (mist) {
+        const [mx1, my1, mx2, my2] = mist;
+        g.globalCompositeOperation = "screen";
+        for (let j = 0; j < 7; j++) {
+          const p = (t * 0.018 + j * 0.147) % 1;
+          const cx = 1672 * (mx1 + p * (mx2 - mx1));
+          const cy =
+            940 * (my1 + ((j * 0.37) % 1) * (my2 - my1)) +
+            Math.sin(t * 0.35 + j * 1.9) * 14;
+          const rw = 210 + (j % 3) * 75;
+          const rh = 44 + (j % 2) * 18;
+          g.globalAlpha = 0.036 * Math.sin(p * Math.PI);
+          g.drawImage(this.spot, cx - rw, cy - rh, rw * 2, rh * 2);
         }
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = "source-over";
       }
+      if (pond) this.drawRipples(g, t, pond, 72, 0);
+      if (pondLeft) this.drawRipples(g, t, pondLeft, 28, 120);
       if (steam) {
         g.globalCompositeOperation = "screen";
         for (let j = 0; j < 22; j++) {
           const s = (j * 0.077 + t * 0.31) % 1;
           const radius = 15 + s * 58;
-          g.globalAlpha = 0.06 * Math.sin(s * Math.PI);
+          g.globalAlpha = 0.058 * Math.sin(s * Math.PI);
           g.drawImage(
             this.spot,
             steam[0] * 1672 +
@@ -185,40 +292,36 @@ export class Camera {
         }
         g.globalAlpha = 1;
       }
-      if (light) {
-        const x = light[0] * 1672,
-          y = light[1] * 940;
-        g.globalCompositeOperation = "screen";
-        const glow = g.createRadialGradient(x, y, 0, x, y, 118);
-        glow.addColorStop(
-          0,
-          "rgba(255,174,73," +
-            (0.23 + 0.05 * Math.sin(t * 9) + 0.035 * Math.cos(t * 15)) +
-            ")",
-        );
-        glow.addColorStop(1, "#ffb45500");
-        g.fillStyle = glow;
-        g.fillRect(x - 119, y - 119, 238, 238);
-      }
+      if (light) this.drawLanternGlow(g, t, light, 132, 1);
+      if (farLight) this.drawLanternGlow(g, t, farLight, 54, 0.72);
       g.restore();
+
       g.save();
-      g.strokeStyle = "#dfecf427";
-      g.lineWidth = 0.85;
+      g.strokeStyle = "#dfecf425";
+      g.lineWidth = 0.8;
       g.beginPath();
       for (const [u, v, r] of this.rain) {
-        let y = (v + t * (0.55 + 0.62 * r)) % 1,
-          x = (u + 1 - y * 0.032) % 1;
-        if (
-          (key === "home" && x < 0.44) ||
-          (key === "supper" && x < 0.59) ||
-          (key === "tent" && x < 0.65)
-        )
-          continue;
+        let y = (v + t * (0.52 + 0.58 * r)) % 1,
+          x = (u + 1 - y * 0.034) % 1;
+        if (shelter && x < shelter) continue;
         g.moveTo(w * x, h * y);
-        g.lineTo(w * x + 1.5, h * y - h * (0.006 + 0.017 * r));
+        g.lineTo(w * x + 1.4, h * y - h * (0.006 + 0.016 * r));
+      }
+      g.stroke();
+
+      g.strokeStyle = "#e6f2f818";
+      g.lineWidth = 1.45;
+      g.beginPath();
+      for (const [u, v, r] of this.nearRain) {
+        let y = (v + t * (0.98 + 0.72 * r)) % 1,
+          x = (u + 1 - y * 0.045) % 1;
+        if (shelter && x < shelter + 0.04) continue;
+        g.moveTo(w * x, h * y);
+        g.lineTo(w * x + 2.3, h * y - h * (0.014 + 0.024 * r));
       }
       g.stroke();
       g.restore();
+
       if (lit) {
         let [u, v] = this.beam;
         const r = g.createRadialGradient(
@@ -238,8 +341,9 @@ export class Camera {
       }
     }
     if (this.prev) {
-      let opacity = 1 - (performance.now() - this.fade) / 420;
-      if (opacity > 0) {
+      const p = clamp((performance.now() - this.fade) / 420, 0, 1);
+      const opacity = (1 - p) * (1 - p);
+      if (opacity > 0.01) {
         g.globalAlpha = opacity;
         g.drawImage(this.prev, 0, 0, w, h);
         g.globalAlpha = 1;

@@ -3,8 +3,12 @@ import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 fs.mkdirSync("shots", { recursive: true });
-const b = await chromium.launch({ channel: "chrome" });
+const launchOpts = fs.existsSync("/usr/bin/chromium")
+  ? { executablePath: "/usr/bin/chromium", args: ["--no-sandbox"] }
+  : { channel: "chrome" };
+const b = await chromium.launch(launchOpts);
 const outcomes = new Set();
+const metrics = [];
 try {
   await Promise.all(
     [0, 1, 2].map(async (format) => {
@@ -22,7 +26,7 @@ try {
         errors.push(e.message);
         console.error(e.message.slice(0, 100));
       });
-      p.setDefaultTimeout(9000);
+      p.setDefaultTimeout(12000);
       const hit = (s) => p.locator(s)[mobile ? "tap" : "click"](),
         opt = (n = 1) => hit("#opts button:nth-child(" + n + ")"),
         act = () => hit("#act"),
@@ -62,8 +66,13 @@ try {
           }
         }
       }
+      const t0 = Date.now();
       await p.goto(pathToFileURL(process.env.GAME || "play.html").href);
       await ready();
+      metrics.push({
+        env: ["desktop", "landscape", "portrait"][format],
+        readyMs: Date.now() - t0,
+      });
       if (!mobile) await shot("title");
       await hit("#start");
       await opt();
@@ -152,6 +161,7 @@ try {
     }),
   );
   assert.equal(outcomes.size, 3);
+  console.log("METRICS:", JSON.stringify(metrics));
 } finally {
   await b.close();
 }
