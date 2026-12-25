@@ -52,21 +52,36 @@ try {
   await drag(245, 0);
   await shot("car");
   await drag(-245, 0);
+  const fresh = async () => {
+    await p.reload();
+    await p.waitForSelector("body[data-ready=yes]", { state: "attached" });
+    await p.click("#start");
+    await p.click("#opts button");
+    await tick();
+  };
+  await fresh();
   await walk("a", 15);
-  await walk("w", 24);
-  await drag(29, 23);
+  await walk("w", 23);
+  await drag(58, 26);
+  await tick(20);
+  await shot("stir");
+  await tick(21);
   await shot("jacket");
-  await walk("s", 24);
-  await drag(-29, -23);
-  await walk("d", 37);
-  await walk("w", 42);
-  await drag(25, 80);
+  await fresh();
+  await walk("d", 24);
+  await walk("w", 46);
+  await walk("a", 8);
+  await drag(243, 112);
+  await tick(24);
   await shot("cap");
-  await drag(-25, -80);
-  await walk("a", 27);
-  await walk("w", 6);
-  await drag(119, 8);
+  await fresh();
+  await walk("d", 5);
+  await walk("w", 56);
+  await walk("a", 17);
+  await drag(397, 10);
+  await tick(3);
   await shot("shore");
 } finally {
   await b.close();
 }
+

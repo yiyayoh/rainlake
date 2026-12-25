@@ -1,8 +1,12 @@
 # 潜龙在渊 · 雨湖
 
-V0.3 · 五章短篇试玩版。一家四口在雨湖边扎营。天快黑了，晚饭还没摆好。
+V0.4 · 五章短篇试玩版。一家四口在雨湖边扎营。天快黑了，晚饭还没摆好。
 
 ![营地实机画面](shots/wide.jpg)
+
+三位家人分别建模，开场可以观察他们各自在做的事。人物使用风格化三维五官和独立动作，保留原有雨湖背景。
+
+[餐桌近景](shots/stir.jpg) · [湖岸近景](shots/shore.jpg) · [小满](shots/cap.jpg)
 
 ## 开始游戏
 
@@ -25,4 +29,5 @@ V0.3 · 五章短篇试玩版。一家四口在雨湖边扎营。天快黑了，
 使用 Node.js 22 或 24、npm 和本机 Chrome。在项目目录依次执行 npm ci、npm run build、npm test。index.html 是模板，修改 game.js 或模板后需重新构建。测试会更新 shots 下三张图。运行 node views.mjs 可复现开场人物、营地和车辆截图。
 
 [交接文档](HANDOVER.md) · [Three.js 许可](THREE-LICENSE.txt) · [触屏横屏](shots/landscape.jpg) · [触屏竖屏](shots/portrait.jpg)
+
 

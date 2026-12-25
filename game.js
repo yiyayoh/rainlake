@@ -1,3 +1,4 @@
+import { dressCamp } from "./camp.js";
 import { finish, grass, rainFly } from "./surfaces.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { makeHiker } from "./people.js";
@@ -162,13 +163,13 @@ varying vec3 wp;uniform sampler2D ridge; uniform float clock,dusk;uniform vec3 f
 float hash(vec2 p){return fract(sin(dot(p,vec2(27.3,58.1)))*4375.3);}
 void main(){
  vec2 p=wp.xz;float t=clock;
- vec2 q=p*1.45;float phase=fract(hash(floor(q))+t*.83);
- float l=length(fract(q)-.5);float ring=(1.-smoothstep(.005,.035,abs(l-phase*.43)))*(1.-phase);
+ vec2 q=mat2(.8,.6,-.6,.8)*p*2.1;float cell=hash(floor(q));float phase=fract(cell*23.+t*(1.02+cell*.47));
+ float l=length(fract(q)-.32-vec2(cell,hash(floor(q)+31.))*.36);float ring=(1.-smoothstep(.005,.035,abs(l-phase*.32)))*(1.-phase);
  float w=sin(p.y*18.+sin(p.x*3.+t)+t*2.)*.45+sin(p.y*31.-p.x*2.+t*2.8)*.24+sin(p.x*6.+t+p.y*7.)*.31;
  vec3 v=normalize(cameraPosition-wp);
  float fr=pow(1.-max(v.y,0.),3.);
  vec3 col=mix(vec3(.006,.038,.045)*dusk,fogCol*.72,fr*(.81+.19*w));
- col+=dusk*(ring*.085+pow(max(0.,w),5.)*.09);
+ col+=dusk*(ring*.055+pow(max(0.,w),5.)*.09);
  col+=vec3(1.,.42,.12)*exp(-abs(p.x-2.+.42*w)*4.+p.y*.33)*.16*(w+1.);
  float a=atan(v.x,v.z);
  vec3 reflected=texture2D(ridge,vec2(.5-a/3.14159+w*.005,.132+v.y*.96+w*.03)).rgb;
@@ -385,11 +386,12 @@ for (let i = 0; i < 9; i++)
     0.24,
     0.32,
   );
+dressCamp(scene);
 const flicker = hearth(scene);
 flicker(0);
 const fire = glow(2.4, 1, 6, 11, 8);
 const family = [
-  makeHiker(scene, -2.6, 5.6, 0),
+  makeHiker(scene, -2.48, 5.59, 0),
   makeHiker(scene, 4.2, 2, 2),
   makeHiker(scene, -1, 1.25, 1),
 ];
@@ -480,6 +482,9 @@ const shadowMat = new T.MeshBasicMaterial({
 for (const [u, v, w, d] of [
   [-1, 6.5, 1.96, 1.1],
   [7, 9, 1.72, 2.94],
+  [-0.15, 7.59, 0.41, 0.4],
+  [-1.72, 7.63, 0.41, 0.4],
+  [3.62, 6.78, 0.41, 0.4],
   [-4.9, 4.7, 2.52, 2.45],
   [-8.8, 6.2, 2.44, 2.55],
   [2.4, 6, 1.2, 1.2],
@@ -526,6 +531,8 @@ function phone() {
   $("phone").textContent = camera ? "收起" : "手机";
 }
 function shoot() {
+  if (mode === "home" || mode === "dialog")
+    family.forEach((p) => p.userData.idle(clock));
   renderer.render(scene, cam);
   const thumb = document.createElement("canvas");
   thumb.width = 520;
@@ -765,6 +772,8 @@ function change(m) {
     ruins.visible = wave.visible = twin.visible = light.visible = false;
     cam.position.set(0, 1.61, 11);
     cam.rotation.set(-0.13, 0, 0);
+    if (mode === "home" || mode === "dialog")
+      family.forEach((p) => p.userData.idle(clock));
     renderer.render(scene, cam);
   }
   if (camera) phone();
@@ -833,6 +842,8 @@ function start() {
   water.uniforms.dusk.value = 1;
   panorama.color.setScalar(1);
   light.visible = false;
+  if (mode === "home" || mode === "dialog")
+    family.forEach((p) => p.userData.idle(clock));
   renderer.render(scene, cam);
   answer = false;
   photo = "";
@@ -1167,6 +1178,9 @@ const bounds = [
   [-4.9, 7.1, 1.13, 0.47],
   [-8.8, 8.58, 1.13, 0.47],
   [7, 9, 1.4, 2.5],
+  [-0.15, 7.59, 0.36, 0.35],
+  [-1.72, 7.63, 0.36, 0.35],
+  [3.62, 6.78, 0.36, 0.35],
   [2.4, 6, 1, 1],
 ];
 function ok(a, b) {
@@ -1272,12 +1286,7 @@ function frame(ms) {
   fire.intensity = 10 + Math.sin(clock * 17) * 1.6;
   flicker(clock);
   panorama.color.setScalar(dusk);
-  for (let p of [...family, twin])
-    p.userData.idle(clock, Math.hypot(x - p.position.x, z - p.position.z));
-  twin.rotation.y = Math.atan2(x - 4.2, z - 2);
-  family.forEach(
-    (p) => (p.rotation.y = Math.atan2(x - p.position.x, z - p.position.z)),
-  );
+  for (const p of [...family, twin]) if (p.visible) p.userData.idle(clock);
   rain.position.set(x, 0, z);
   for (let i = 0; i < drops.length; i += 6) {
     drops[i + 1] -= dt * 12;
@@ -1287,6 +1296,8 @@ function frame(ms) {
     drops[i + 5] = drops[i + 2];
   }
   rainGeo.attributes.position.needsUpdate = true;
+  if (mode === "home" || mode === "dialog")
+    family.forEach((p) => p.userData.idle(clock));
   renderer.render(scene, cam);
 }
 renderer.shadowMap.enabled = true;
@@ -1319,9 +1330,13 @@ cam.position.set(0, 1.62, 11);
 cam.rotation.x = -0.13;
 wave.visible = false;
 T.DefaultLoadingManager.onLoad = () => {
+  if (mode === "home" || mode === "dialog")
+    family.forEach((p) => p.userData.idle(clock));
   renderer.render(scene, cam);
   document.body.dataset.ready = "yes";
 };
+if (mode === "home" || mode === "dialog")
+  family.forEach((p) => p.userData.idle(clock));
 renderer.render(scene, cam);
 addEventListener("resize", () => renderer.render(scene, cam));
 requestAnimationFrame(frame);
@@ -1350,4 +1365,3 @@ document.addEventListener(
   },
   true,
 );
-
