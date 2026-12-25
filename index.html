@@ -1,41 +1,566 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>潜龙在渊 · 雨湖</title>
-<style>
-*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#051316;color:#f3f1e4;font:15px system-ui,sans-serif;overflow:hidden}canvas,section,video,#shade,#hud,#fx{position:fixed;inset:0;width:100%;height:100%}#shade{pointer-events:none;background:radial-gradient(ellipse,transparent 44%,#00081070),linear-gradient(#00131985,transparent 22%,transparent 75%,#030e16a8)}
-[hidden]{display:none!important}button{cursor:pointer;border:1px solid #bdd7d654;border-radius:3px;padding:12px 22px;font:inherit;color:inherit;background:#092126bd;letter-spacing:2px}button:hover,button:focus-visible{border-color:#e6c184;color:#ffda99}button:active{transform:translateY(2px)}
-h1,h2,.serif{font-family:"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;font-weight:500}h1{font-size:clamp(50px,7.7vw,140px);letter-spacing:.1em;margin:2vh 0 1vh;white-space:nowrap;text-shadow:0 4px 32px #000}
-#home{background:linear-gradient(90deg,#031519f2,#03151955),linear-gradient(0deg,#031519c9,transparent) center / cover;display:flex;flex-direction:column;justify-content:center;padding:0 8vw}
-.small{font:12px monospace;letter-spacing:.23em;color:#c5d9d4}#stamp{display:inline-block;color:#ffe9ca;background:#963928;border:2px double #a04435;outline:1px solid #cf7353;writing-mode:vertical-rl;font:15px serif;padding:5px 3px;letter-spacing:3px;vertical-align:middle;margin-left:9px}
-#home p{letter-spacing:.28em;color:#c3d4d2;margin:0 0 8vh}.primary{background:#e1d5b9;color:#132425;min-width:166px;border-color:#e1d5b9;font-weight:bold}.primary:hover{background:#fff0cd;color:#112}
-#foot{position:absolute;bottom:5%;left:8vw;right:8vw;display:flex;justify-content:space-between;border-top:1px solid #eef5dd40;padding-top:14px;font-size:12px;color:#afbfbf;letter-spacing:2px}
-#hud{pointer-events:none}#hud button,#stick,#mark{pointer-events:auto}#quest{position:absolute;top:5%;left:4%;max-width:60%;text-shadow:0 2px 6px black;border-left:2px solid #f6ca86;padding-left:14px}#goal{font-size:18px;margin-top:6px;letter-spacing:2px}#tools{position:absolute;right:3%;top:4%;display:flex;gap:6px}#tools button{padding:9px 12px;font-size:13px}
-#mark{position:absolute;transform:translate(-50%,-100%);background:none;border:none;text-shadow:0 2px 4px #000;font-size:13px;white-space:nowrap;padding:5px}#mark:after{display:block;content:'◇';font:26px serif;color:#ffe1a1}
-#act{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);border-color:#e8ca94;white-space:nowrap}
-#hint{position:absolute;bottom:4%;width:100%;text-align:center;color:#d0dfdd;font-size:12px;letter-spacing:2px}#stick{display:none;position:absolute;bottom:10%;left:6%;width:104px;height:104px;border:1px solid #fffb;border-radius:50%;background:#fff1}#nub{position:absolute;inset:32px;border-radius:50%;background:#fff8}
-#modal{display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(transparent,#0007);padding:4vh 4vw}.panel{width:min(680px,100%);padding:24px 30px;background:#061719f5;border:1px solid #78928c70;border-top:2px solid #c4a776;box-shadow:0 8px 40px #0006}h2{font-size:25px;letter-spacing:4px;color:#efd29f;margin:0 0 12px}#story{line-height:1.85;white-space:pre-line;margin:0 0 18px}#opts{display:flex;gap:9px;flex-wrap:wrap}#opts button{flex:auto;padding:11px}
-#film{background:#000}video{object-fit:contain}#skip{position:absolute;bottom:5%;right:4%}#fx{pointer-events:none;opacity:.35;background:repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 4px)}
-@media(pointer:coarse),(max-width:720px){#stick{display:block}#hint{font-size:10px;letter-spacing:1px}#act{left:auto;right:6%;transform:none}#goal{font-size:14px}#tools button{padding:8px}#home{background-position:60% center}#home p{font-size:12px}.panel{padding:16px}#story{font-size:14px;line-height:1.55}.small,#foot{font-size:10px}#opts button{font-size:13px}#stamp{font-size:12px}}
-
-
-#album{display:block;max-width:100%;max-height:32vh;margin:0 auto 12px}
-#finder{position:absolute;inset:14% 7%;border:1px solid #ffffff99;display:grid;place-items:center;font-size:23px;box-shadow:0 0 0 100vmax #02111144}
-#finder:not([hidden])~#quest,#finder:not([hidden])~#hint{display:none}
-.panel{max-height:91dvh;overflow:auto}.panel,.panel *{touch-action:pan-y}
-#tools{padding-right:env(safe-area-inset-right)}
-@media(max-width:650px){#tools{top:auto;bottom:1%;left:0;justify-content:center}#hint{display:none}#act,#stick{bottom:19%}#quest{max-width:92%}#tools button{min-height:42px}#act{max-width:53%;white-space:normal;padding:10px}}
-@media(max-height:450px){#foot{bottom:2%;padding-top:4px}#home p{margin-bottom:4vh}#goal{font-size:13px}#quest{max-width:48%}#hint{display:none}.panel{padding:10px}#story,h2{margin-bottom:8px}#album{max-height:22vh}}
-
-#blocked{position:absolute;top:21%;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;background:#06191eda;padding:5px 12px;color:#ffe5b0}
-#finder{background:linear-gradient(90deg,transparent 33%,#fff3 33%,transparent 33.3%,transparent 66%,#fff3 66%,transparent 66.3%),linear-gradient(transparent 33%,#fff3 33%,transparent 33.3%,transparent 66%,#fff3 66%,transparent 66.3%)}
-@media(max-width:380px){#tools button{padding:6px 5px;letter-spacing:1px}#resume{padding:12px}#start{min-width:0}}
-</style></head><body>
-<canvas id="world"></canvas><div id="shade"></div>
-<div id="hud" hidden><div hidden id="finder">＋</div><div id="quest"><div class="small" id="time"></div><div id="goal"></div></div><div id="tools"><button id="phone">手机</button><button id="journal">记录</button><button id="turn" hidden>回头</button><button id="lamp">手电</button><button id="pause">暂停</button></div><button id="mark"></button><button id="act"></button><div id="blocked" hidden>前方受阻 · 请绕行</div><div id="hint"></div><div id="stick"><div id="nub"></div></div></div>
-<section id="home"><div class="small">雨 湖　 /　第一章　·　湖畔人家</div><h1>潜龙在渊<span id="stamp">雨湖</span></h1><p class="serif">十月初四　·　一家人的露营日</p><div><button id="start" class="primary">进入营地　 →</button> <button id="resume" hidden>继续</button></div><div id="foot"><span>耳机体验更佳　 ·　含短暂闪光</span><span>V 0.4</span></div></section>
-<section id="film" hidden><video id="clip" playsinline src="assets/lake.mp4"></video><button id="skip">跳过 ›</button></section>
-<div id="fx" hidden></div>
-<section id="modal" hidden><div class="panel"><h2 id="speaker"></h2><img hidden id="album"><p id="story"></p><div id="opts"></div></div></section>
-<script type="module" src="game.js"></script></body></html>
-
-
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <title>潜龙在渊 · 雨湖</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :root {
+        color-scheme: dark;
+        --gold: #ffe0a1;
+        --fine: #edeee33b;
+        --glass: #0c181ac9;
+        --serif: STSong, "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        font:
+          15px "Microsoft YaHei",
+          sans-serif;
+        color: #f8f5e9;
+        background: #061418;
+      }
+      canvas,
+      section,
+      video,
+      #hud,
+      #shade {
+        position: fixed;
+        width: 100%;
+        height: 100%;
+        inset: 0;
+      }
+      canvas {
+        touch-action: none;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      #shade {
+        background:
+          linear-gradient(
+            #030c0f99,
+            transparent 23%,
+            transparent 73%,
+            #01080bcc
+          ),
+          radial-gradient(ellipse, transparent 52%, #0005);
+        pointer-events: none;
+      }
+      button {
+        font: inherit;
+        letter-spacing: 0.09em;
+        color: inherit;
+        padding: 11px 17px;
+        border: 1px solid var(--fine);
+        border-radius: 4px;
+        cursor: pointer;
+        background: var(--glass);
+        touch-action: manipulation;
+        backdrop-filter: blur(9px);
+        transition:
+          color 0.2s,
+          background 0.2s;
+      }
+      button:focus-visible,
+      button:hover,
+      button[aria-pressed="true"] {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      #home {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 0 8vw;
+        background: linear-gradient(
+          90deg,
+          #021014f2,
+          #06151788 43%,
+          transparent 79%
+        );
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      #home p,
+      #goal {
+        font-family: var(--serif);
+        font-weight: 500;
+      }
+      h1 {
+        font-size: clamp(46px, 7.5vw, 128px);
+        letter-spacing: 0.11em;
+        margin: 2vh 0 1vh;
+        white-space: nowrap;
+        text-shadow: 0 5px 36px #071517;
+      }
+      #stamp {
+        writing-mode: vertical-rl;
+        vertical-align: middle;
+        font: 16px var(--serif);
+        letter-spacing: 0.18em;
+        border: 3px double #e7996d;
+        color: #ffe1ae;
+        background: #912e21;
+        padding: 6px 2px;
+      }
+      #home p {
+        font-size: clamp(13px, 1.3vw, 19px);
+        letter-spacing: 0.28em;
+        color: #e5e8d9;
+        margin-bottom: 8vh;
+      }
+      #foot {
+        position: absolute;
+        bottom: 5%;
+        left: 8vw;
+        right: 8vw;
+        border-top: 1px solid var(--fine);
+        display: flex;
+        justify-content: space-between;
+        padding-top: 14px;
+      }
+      .small,
+      #foot,
+      #hint {
+        font-size: 12px;
+        letter-spacing: 0.17em;
+        color: #e0e5da;
+      }
+      .primary,
+      #opts button:first-child {
+        background: #ecddbd;
+        color: #142327;
+        border-color: #ecddbd;
+      }
+      .primary:hover,
+      #opts button:first-child:hover {
+        background: #fff3d8;
+        color: #000;
+      }
+      #start {
+        min-width: 158px;
+      }
+      #hud {
+        pointer-events: none;
+        text-shadow: 0 2px 8px #000;
+      }
+      #hud button {
+        pointer-events: auto;
+      }
+      #quest,
+      #tools,
+      #hint,
+      #nav,
+      #act,
+      #turn,
+      #finder,
+      #scan,
+      #zoom,
+      #loc {
+        position: absolute;
+      }
+      #quest {
+        left: 4%;
+        top: max(5%, env(safe-area-inset-top));
+        padding-left: 16px;
+        border-left: 2px solid var(--gold);
+      }
+      #time {
+        color: #ffe6b9;
+        font-size: 12px;
+      }
+      #goal {
+        font-size: clamp(17px, 1.66vw, 26px);
+        margin-top: 7px;
+        letter-spacing: 0.12em;
+      }
+      #tools {
+        top: 5%;
+        right: max(4%, env(safe-area-inset-right));
+        display: flex;
+        gap: 5px;
+      }
+      #tools button,
+      #zoom button {
+        font-size: 13px;
+        padding: 10px 12px;
+        background: #0a151883;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      svg {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.6;
+        fill: none;
+      }
+      #nav {
+        display: flex;
+        bottom: 7%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #0c171aae;
+        border: 1px solid var(--fine);
+        border-radius: 6px;
+        backdrop-filter: blur(14px);
+        padding: 3px;
+        gap: 1px;
+      }
+      #nav button {
+        border: 0;
+        white-space: nowrap;
+        background: none;
+        backdrop-filter: none;
+        font-size: 14px;
+        padding: 10px 23px;
+        position: relative;
+      }
+      #nav button.here {
+        background: #f5eacd25;
+        color: #ffe6b9;
+      }
+      #nav button.next:after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: #ffe2a5;
+        position: absolute;
+        top: 1px;
+        left: 48%;
+        transform: rotate(45deg);
+        box-shadow: 0 0 9px #ffcb78;
+      }
+      #hint {
+        bottom: 2.4%;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        font-size: 11px;
+      }
+      #zoom {
+        bottom: 7%;
+        right: 4%;
+        display: flex;
+        gap: 3px;
+      }
+      #zoom button {
+        font: 21px monospace;
+        padding: 7px 12px;
+      }
+      #act,
+      #turn {
+        left: 50%;
+        top: 67%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 15px;
+        white-space: nowrap;
+        background: #061014af;
+        border-color: #f1d6a79c;
+        font-size: 14px;
+        color: #fff0cd;
+      }
+      #act:before {
+        content: "";
+        height: 8px;
+        width: 8px;
+        transform: rotate(45deg);
+        border: 1px solid #ffedc0;
+        box-shadow: 0 0 9px #ffda8899;
+      }
+      #finder {
+        inset: 14% 7% 17%;
+        border: 1px solid #fff8;
+        box-shadow: 0 0 0 100vmax #02090d66;
+        display: grid;
+        place-items: center;
+        font-size: 26px;
+        background:
+          linear-gradient(
+            90deg,
+            transparent 33%,
+            #fff3 33%,
+            transparent 33.2%,
+            transparent 66%,
+            #fff3 66%,
+            transparent 66.2%
+          ),
+          linear-gradient(
+            transparent 33%,
+            #fff3 33%,
+            transparent 33.2%,
+            transparent 66%,
+            #fff3 66%,
+            transparent 66.2%
+          );
+      }
+      #scan {
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        border: 1px solid #fff9;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+      }
+      #modal {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 4vh 4vw;
+        background: linear-gradient(transparent 25%, #030a0bc7);
+      }
+      .panel {
+        background: #081718ea;
+        border: 1px solid var(--fine);
+        border-top: 2px solid #d8b574;
+        backdrop-filter: blur(19px);
+        padding: 25px 31px;
+        width: min(710px, 100%);
+        max-height: 92dvh;
+        overflow: auto;
+        box-shadow: 0 20px 70px #0006;
+      }
+      h2 {
+        font-size: 24px;
+        letter-spacing: 0.12em;
+        color: var(--gold);
+      }
+      #story {
+        white-space: pre-line;
+        line-height: 1.85;
+        margin: 12px 0 19px;
+      }
+      #opts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      #opts button {
+        flex: auto;
+      }
+      #album {
+        max-width: 100%;
+        max-height: 29vh;
+        display: block;
+        margin: 10px auto;
+        object-fit: contain;
+      }
+      #film {
+        background: black;
+      }
+      video {
+        object-fit: contain;
+      }
+      #skip {
+        position: absolute;
+        bottom: 6%;
+        right: 4%;
+      }
+      @media (max-width: 950px) {
+        #nav button {
+          padding: 10px 15px;
+        }
+        #tools button {
+          padding: 9px;
+        }
+        #tools span {
+          display: none;
+        }
+        #hint {
+          font-size: 10px;
+        }
+      }
+      @media (max-width: 680px) {
+        #tools {
+          top: auto;
+          bottom: max(2%, env(safe-area-inset-bottom));
+          right: 50%;
+          transform: translateX(50%);
+        }
+        #tools button {
+          padding: 10px 14px;
+        }
+        #zoom {
+          bottom: 23%;
+          right: 3%;
+          flex-direction: column;
+        }
+        #nav {
+          bottom: 11%;
+          max-width: 98vw;
+        }
+        #nav button {
+          font-size: 13px;
+          padding: 12px min(3vw, 14px);
+        }
+        #hint {
+          display: none;
+        }
+        #goal {
+          font-size: 17px;
+        }
+        #foot,
+        .small {
+          font-size: 10px;
+        }
+        #stamp {
+          font-size: 12px;
+        }
+        #home p {
+          letter-spacing: 0.14em;
+        }
+        #start {
+          min-width: 0;
+        }
+        #quest {
+          background: linear-gradient(90deg, #0004, transparent);
+        }
+      }
+      @media (max-height: 490px) {
+        #hint {
+          display: none;
+        }
+        .panel {
+          padding: 12px 17px;
+        }
+        #story {
+          line-height: 1.6;
+          margin: 7px 0;
+          font-size: 14px;
+        }
+        h2 {
+          font-size: 20px;
+        }
+        #opts button {
+          font-size: 14px;
+          padding: 10px;
+        }
+        #nav,
+        #zoom {
+          bottom: 4%;
+        }
+        #album {
+          max-height: 26vh;
+        }
+        #goal {
+          font-size: 16px;
+          margin-top: 3px;
+        }
+        #time {
+          font-size: 10px;
+        }
+        #foot {
+          padding-top: 5px;
+          bottom: 3%;
+        }
+        #home p {
+          margin-bottom: 4vh;
+        }
+        #quest {
+          max-width: 51%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="shade"></div>
+    <div id="hud" hidden>
+      <div id="finder" hidden>＋</div>
+      <div id="scan" hidden>＋</div>
+      <div id="quest">
+        <div class="small" id="time"></div>
+        <div id="goal"></div>
+      </div>
+      <div id="tools">
+        <button id="phone" aria-label="手机">
+          <svg viewBox="0 0 24 24">
+            <path d="M2 7h5l2-3h6l2 3h5v13H2Z" />
+            <circle cx="12" cy="13" r="4" /></svg
+          ><span>手机</span></button
+        ><button id="journal" aria-label="记录">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 3h15v18H5zM3 7h4M3 12h4M3 17h4M11 8h5M11 12h5" /></svg
+          ><span>记录</span></button
+        ><button id="lamp" aria-label="手电">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 2h8v6l-2 3v10h-4V11L8 8ZM8 6h8m-5 7h2" /></svg
+          ><span>手电</span></button
+        ><button id="pause" aria-label="暂停">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 5v14M16 5v14" stroke-width="3" /></svg
+          ><span>暂停</span>
+        </button>
+      </div>
+      <nav id="nav" aria-label="地点"></nav>
+      <div id="zoom">
+        <button id="plus" aria-label="放大">+</button
+        ><button id="minus" aria-label="缩小">−</button>
+      </div>
+      <button id="turn" hidden>↶　回头</button><button id="act" hidden></button>
+      <div id="hint"></div>
+    </div>
+    <section id="home">
+      <div class="small">第一章　 /　 湖畔人家</div>
+      <h1>潜龙在渊<span id="stamp">雨湖</span></h1>
+      <p>十月初四　·　一家人的露营日</p>
+      <div>
+        <button id="start" class="primary" disabled>正在入营</button>
+        <button id="resume" hidden>继续</button>
+      </div>
+      <div id="foot">
+        <span>耳机体验更佳　·　含短暂闪光</span><span>V 0.5</span>
+      </div>
+    </section>
+    <section id="film" hidden>
+      <video
+        id="clip"
+        playsinline
+        preload="metadata"
+        src="assets/lake.mp4"
+      ></video
+      ><button id="skip">跳过 ›</button>
+    </section>
+    <section id="modal" hidden>
+      <div class="panel">
+        <h2 id="speaker"></h2>
+        <img id="album" hidden />
+        <p id="story"></p>
+        <div id="opts"></div>
+      </div>
+    </section>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
