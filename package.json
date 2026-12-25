@@ -1,1 +1,1 @@
-{"name":"rainlake","version":"0.1.0","private":true,"scripts":{"build":"node build.mjs"},"dependencies":{"three":"0.171.0"},"devDependencies":{"esbuild":"0.28.2"}}
+{"name":"rainlake","version":"0.1.0","private":true,"scripts":{"build":"node build.mjs"},"dependencies":{"three":"0.171.0"},"devDependencies":{"esbuild":"0.28.2","playwright-core":"^1.66.1","prettier":"^3.10.3"}}

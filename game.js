@@ -114,10 +114,68 @@ function person(x,z,c,h){
  box(c,0,1,0,.49,.72,.34,p);rock(c,0,1.34,-.12,.36,.26,.31,p);rock(0xc18b6e,0,1.53,.04,.244,.26,.23,p);rock(0x2c2423,0,1.67,-.03,.28,.19,.28,p);return p
 }
 const family=[person(-2.6,5.6,0xb46d47,1),person(4.2,2,0xc79a39,.68),person(-1,1.25,0x6e879c,.93)];
+// Campsite details
+for(const [i,p] of family.entries()){
+ for(let s of [-1,1]){
+ rock(0x231d1a,.09*s,1.54,.239,.021,.028,.018,p)
+ rock(0xb88465,.30*s,.65,.01,.082,.11,.093,p)
+ box(0xe1c390,.30*s,.81,0,.16,.05,.28,p)
+ }
+ box(0x313d43,0,.99,.18,.018,.65,.02,p)
+ rock(0x70463b,0,1.44,.224,.047,.011,.018,p)
+ if(i===1){rock(0xd69629,0,1.72,0,.30,.19,.3,p);box(0xe7ab35,0,1.66,.22,.46,.04,.29,p)}
+ else rock(0x292121,0,1.46,-.21,.24,.31,.18,p)
+}
+for(const [u,v] of [[-4.9,4.7],[-8.8,6.2]]){
+ const door=new T.Shape();door.moveTo(-.95,0);door.lineTo(.95,0);door.lineTo(0,1.84);door.closePath()
+ mesh(new T.ShapeGeometry(door),0x392c26,u,0,v+1.81)
+ box(0xd8bb86,u,.9,v+1.83,.022,1.8,.02)
+ for(let s of [-1,1]){
+ box(0xdfb578,u+s*.92,1.14,v+1.85,.046,2.99,.046).rotation.z=s*.67
+ box(0x503f34,u+s*.68,.18,v+2.38,.53,.36,.51)
+ box(0xbd9257,u+s*.68,.37,v+2.38,.57,.05,.55)
+ }
+}
+for(let s of [-1,1]){
+ for(let j of [-1,1])mesh(pole,0x859594,7+s*1.19,.46,9+j*1.45,.23,.04,.23).rotation.z=1.57
+ box(0x17252b,7+s*1.19,1.55,8,.27,.19,.3)
+ box(0x171d1e,7+s*.72,2.13,9,.11,.16,3.3)
+}
+for(let j=0;j<4;j++)box(0x192127,7,.67+j*.095,6.73,.84,.04,.06)
+for(let j=0;j<7;j++){
+ const u=-3.8+j*1.38,v=5.4+.08*(j-3)**2
+ box(0x332d25,u,2.84+.08*(j-3)**2,5.4,1.43,.025,.025).rotation.z=(j-3)*.116
+ mesh(pole,0x433121,u,v-2.64,5.4,.014,.16,.014)
+ rock('#ffda91',u,v-2.78,5.4,.07,.095,.07)
+}
+for(let u of [-4.49,5.17])mesh(pole,0x463b2b,u,1.91,5.4,.039,3.82,.039)
+for(let i=0;i<4;i++)for(let s of [0,1])box(0x654331,-1.39+i%2*1.4+s*.042,.932,6.14+Math.floor(i/2)*.7,.022,.018,.4)
+const shadowMat=new T.MeshBasicMaterial({transparent:true,opacity:.27,color:0x06131a,depthWrite:false})
+for(const [u,v,w,d] of [[-1,6.5,1.96,1.1],[7,9,1.72,2.94],[-4.9,4.7,2.52,2.45],[-8.8,6.2,2.44,2.55],[2.4,6,1.2,1.2],...family.map(p=>[p.position.x,p.position.z,.48,.32])]){
+ let m=new T.Mesh(new T.CircleGeometry(1,18),shadowMat);m.rotation.x=-Math.PI/2;m.position.set(u,.003,v);m.scale.set(w,d,1);scene.add(m)
+ const p=family.find(p=>p.position.x===u&&p.position.z===v);if(p)p.add(m),m.position.set(0,.004,0)
+}
 const drops=new Float32Array(1800*6);
 for(let i=0;i<drops.length;i+=6){drops[i]=rand()*38-19;drops[i+1]=rand()*19;drops[i+2]=rand()*38-19}
 const rainGeo=new T.BufferGeometry();rainGeo.setAttribute('position',new T.BufferAttribute(drops,3));
 let rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xc5d9dc,transparent:true,opacity:.26}));rain.frustumCulled=false;scene.add(rain);
+let photo='',notes=[],camera=false
+function phone(){
+ if(mode!=='play'||step===4)return
+ camera=!camera;$('finder').hidden=!camera
+ $('phone').textContent=camera?'收起':'手机'
+}
+function shoot(){
+ renderer.render(scene,cam)
+ const thumb=document.createElement('canvas');thumb.width=520;thumb.height=Math.round(520/cam.aspect)
+ thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height)
+ photo=thumb.toDataURL('image/jpeg',.8);phone();journal()
+}
+function journal(){
+ dialog('手机　/　调查记录',notes.join('\n')||'还没有记录。',[['返回',()=>play()]])
+ if(photo){$('album').src=photo;$('album').hidden=false}
+}
+$('phone').onclick=phone;$('journal').onclick=journal
 const tasks=[
  ['17:40','去餐桌摆碗筷',-1,6.5,'摆好晚餐'],
  ['18:05','去湖边找小满',4.2,2,'蹲下来听'],
@@ -143,19 +201,20 @@ function knock(count){
  o.frequency.setValueAtTime(230,t);o.frequency.exponentialRampToValueAtTime(78,t+.11);v.gain.setValueAtTime(.32,t);v.gain.exponentialRampToValueAtTime(.0001,t+.29);o.connect(v).connect(gain);o.start(t);o.stop(t+.3)}
 }
 function resetControls(){keys.clear();drag=joy=null;sx=sy=0;$('nub').style.transform=''}
-function change(m){mode=m;resetControls();hud.hidden=m!=='play';modal.hidden=m!=='dialog';$('film').hidden=m!=='film';$('home').hidden=m!=='home';$('fx').hidden=step!==4||m!=='play';if(gain)gain.gain.value=muted||m==='home'||m==='film'?0:1}
+function change(m){if(camera)phone();$('album').hidden=true;mode=m;resetControls();hud.hidden=m!=='play';modal.hidden=m!=='dialog';$('film').hidden=m!=='film';$('home').hidden=m!=='home';$('fx').hidden=step!==4||m!=='play';if(gain)gain.gain.value=muted||m==='home'||m==='film'?0:1}
 function dialog(title,body,arr){
  change('dialog');$('speaker').textContent=title;$('story').textContent=body;$('opts').replaceChildren();
  for(const [label,fn] of arr){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$('opts').append(b)}
 }
 function play(i=step){
  step=i;change('play');const [time,goal]=tasks[i];$('goal').textContent=goal;$('time').textContent=(i===4?'◉  UAV   12 m':'雨 湖　 /　')+'  '+time;
- $('lamp').hidden=i===4;$('hint').textContent=(touch?'左侧移动 · 右侧拖动观察':'WASD 移动 · 按住拖动环视 · E 互动 · F 手电')+' · 点菱形定位';
+ $('phone').hidden=$('lamp').hidden=i===4;$('hint').textContent=(touch?'左侧移动 · 右侧拖动观察':'WASD 移动 · 按住拖动环视 · E 互动 · F 手电')+' · 点菱形定位';
  if(i===4)$('hint').textContent=touch?'左侧摇杆移动无人机':'WASD 或方向键飞行 · E 观察';
  update(0)
 }
 function start(){
- family[1].position.set(4.2,0,2);audio();x=0;z=11;yaw=0;pitch=-.13;step=0;channel=0;heard=false;light.visible=false;$('lamp').textContent='手电';
+ cam.position.set(0,1.61,11);cam.rotation.set(-.13,0,0);wave.visible=false;sky.intensity=1.55;sun.intensity=1.15;scene.fog.color.setHex(0x859fa8);scene.background.copy(scene.fog.color);water.uniforms.dusk.value=1;light.visible=false;renderer.render(scene,cam)
+ photo='';notes=[];family[1].position.set(4.2,0,2);audio();x=0;z=11;yaw=0;pitch=-.13;step=0;channel=0;heard=false;light.visible=false;$('lamp').textContent='手电';
  dialog('雨湖营地　·　17:40','雨下起来了。你刚把两个帐篷支好，妻子就从天幕下探出头。\n“老公，帮我摆一下碗筷。小满跑去湖边了，你等下叫他回来吃饭。”',[['卷起袖子',()=>play(0)]])
 }
 $('start').onclick=start;
@@ -168,10 +227,11 @@ function ending(good){
  dialog(good?'结局一　·　四人归途':'结局二　·　第五位乘客',good?'你用指节敲响木栏。岸上传来两声清脆的回应。\n“小满在我这儿！”妻子冲你挥手。你退回岸上，一家四口连夜离开了雨湖。\n第二天，女儿发现航拍录像的最后一帧，那只眼睛还在看着公路。':'“爸爸在这儿。”\n湖面安静了。妻子发来消息，说两个孩子早就坐进了车里。\n回程时，后排的小满睡得很熟。后备厢里，有个一模一样的声音问你，怎么不开灯。',[['重玩序章',start],['返回标题',()=>change('home')]])
 }
 function interact(){
+ if(camera)return shoot()
  if(mode!=='play'||distance()>reach())return;
  switch(step){
- case 0:dialog('妻子　·　晚餐','“一、二、三、四……怎么还多一双筷子？”\n她把那双湿透的竹筷挑出来。桌布上留下一小摊水。\n“算了，你快去看看小满。”',[['去湖边',()=>play(1)]]);break;
- case 1:code=rand()>.5?3:4;knock(code);dialog('小满　·　我们的暗号','“爸爸，还记得咱们捉迷藏的暗号吗？你敲'+code+'下，我就回你两下。这样就知道是你啦。”\n他忽然看向湖心。\n“刚刚下面也有人敲，可他总是敲错。”\n远处，车头的收音机自己响了。',[['再听一遍',()=>knock(code)],['让他回妈妈身边',()=>{family[1].position.set(-3,0,6.8);play(2)}]]);break;
+ case 0:notes=['17:40　晚餐 · 桌上的水迹'];dialog('妻子　·　晚餐','“一、二、三、四……怎么还多一双筷子？”\n她把那双湿透的竹筷挑出来。桌布上留下一小摊水。\n“算了，你快去看看小满。”',[['去湖边',()=>play(1)]]);break;
+ case 1:code=rand()>.5?3:4;notes[1]='18:05　约定 · '+code+' 下，回两下';knock(code);dialog('小满　·　我们的暗号','“爸爸，还记得咱们捉迷藏的暗号吗？你敲'+code+'下，我就回你两下。这样就知道是你啦。”\n他忽然看向湖心。\n“刚刚下面也有人敲，可他总是敲错。”\n远处，车头的收音机自己响了。',[['再听一遍',()=>knock(code)],['让他回妈妈身边',()=>{family[1].position.set(-3,0,6.8);play(2)}]]);break;
  case 2:radio();break;
  case 3:dialog('女儿　·　异常影像','“爸，刚刚我拍到湖底有条山脊。你看这两张照片，才隔了十秒，它就从湖东边挪到了西边。”\n她把遥控器塞到你手里。雨水打在屏幕上。',[['升空查看',()=>{x=0;z=-2;pitch=-Math.PI/2;yaw=0;play(4)}]]);break;
  case 4:change('film');clip.currentTime=0;clip.muted=muted;clip.play().catch(()=>{if(mode==='film')clip.controls=true});break;
@@ -189,7 +249,7 @@ $('pause').onclick=pause;$('act').onclick=interact;$('lamp').onclick=lamp;
 $('mark').onclick=()=>{if(step!==4){yaw=Math.atan2(tasks[step][2]-x,z-tasks[step][3]);pitch=-.14}};
 addEventListener('keydown',e=>{
  if(mode!=='play'||e.repeat)return;
- keys.add(e.code);if(e.code==='KeyE')interact();if(e.code==='KeyF')lamp();if(e.code==='Escape')pause()
+ keys.add(e.code);if(e.code==='KeyP')phone();if(e.code==='KeyJ')journal();if(e.code==='KeyE')interact();if(e.code==='KeyF')lamp();if(e.code==='Escape')pause()
 });
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetControls);
 canvas.onpointerdown=e=>{if(mode!=='play'||step===4)return;canvas.setPointerCapture(e.pointerId);drag=[e.pointerId,e.clientX,e.clientY]};
@@ -199,7 +259,7 @@ let stick=$('stick');stick.onpointerdown=e=>{joy=e.pointerId;stick.setPointerCap
 stick.onpointermove=e=>{if(e.pointerId!==joy)return;let b=stick.getBoundingClientRect(),a=e.clientX-b.left-52,c=e.clientY-b.top-52,k=Math.max(38,Math.hypot(a,c));sx=a/k;sy=c/k;$('nub').style.transform='translate('+sx*38+'px,'+sy*38+'px)'};
 stick.onlostpointercapture=()=>{joy=null;sx=sy=0;$('nub').style.transform=''};
 const distance=()=>Math.hypot(x-tasks[step][2],z-tasks[step][3]),reach=()=>step===4?3.2:2.55;
-const bounds=[[-4.9,4.7,1.98,2],[-8.8,6.2,2,2],[-1,6.5,1.51,.85],[7,9,1.4,2.5],[2.4,6,1,1]];
+const bounds=[[-4.9,4.7,1.98,2],[-8.8,6.2,2,2],[-1,6.5,1.51,.85],[-4.9,7.1,1.13,.47],[-8.8,8.58,1.13,.47],[7,9,1.4,2.5],[2.4,6,1,1]];
 function ok(a,b){return Math.abs(a)<12&&b<16&&(b>.18||(Math.abs(a-2)<.92&&b>-5.95))&&!bounds.some(([u,v,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h)}
 const target=new T.Vector3(),wave=new T.Mesh(new T.RingGeometry(1,1.08,64),new T.MeshBasicMaterial({color:0xd0e7df,transparent:true,opacity:.6}));wave.rotation.x=-Math.PI/2;wave.position.set(-3,.02,-19);scene.add(wave);
 function update(dt){
@@ -212,7 +272,8 @@ function update(dt){
  cam.rotation.set(pitch,-yaw,0,'YXZ');cam.updateMatrixWorld();
  wave.visible=drone;wave.scale.setScalar(.8+clock%2*1.6);
  let [, ,tx,tz,action]=tasks[step],dist=distance();target.set(tx,drone?.1:1.9,tz).project(cam);
- const mark=$('mark'),close=dist<=reach();mark.hidden=close;$('act').hidden=!close;$('act').textContent=(touch?'':'E　')+action;
+ const mark=$('mark'),close=dist<=reach();if(camera){mark.hidden=false;mark.style.left='50%';mark.style.top='50%';mark.textContent='';mark.hidden=true;$('act').hidden=false;$('act').textContent='拍照';return}
+ mark.hidden=close;$('act').hidden=!close;$('act').textContent=(touch?'':'E　')+action;
  let u=target.x,v=target.y;
  if(target.z>1){u=u>0?-1:1;v=0}
  mark.style.left=T.MathUtils.clamp(50+u*50,10,90)+'%';mark.style.top=T.MathUtils.clamp(50-v*50,31,73)+'%';mark.textContent=(u<-.85?'‹ ':'')+Math.ceil(dist)+' m'+(u>.85?' ›':'')
@@ -228,4 +289,6 @@ function frame(ms){
  for(let i=0;i<drops.length;i+=6){drops[i+1]-=dt*12;if(drops[i+1]<0)drops[i+1]+=19;drops[i+3]=drops[i]+.05;drops[i+4]=drops[i+1]+.37;drops[i+5]=drops[i+2]}
  rainGeo.attributes.position.needsUpdate=true;renderer.render(scene,cam)
 }
+cam.position.set(0,1.62,11);cam.rotation.x=-.13;wave.visible=false;renderer.render(scene,cam)
+addEventListener('resize',()=>renderer.render(scene,cam))
 requestAnimationFrame(frame);
