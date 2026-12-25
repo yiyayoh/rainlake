@@ -5,7 +5,7 @@
 body{margin:0;background:#051316;color:#f3f1e4;font:15px system-ui,sans-serif;overflow:hidden}canvas,section,video,#shade,#hud,#fx{position:fixed;inset:0;width:100%;height:100%}#shade{pointer-events:none;background:radial-gradient(ellipse,transparent 44%,#00081070),linear-gradient(#00131985,transparent 22%,transparent 75%,#030e16a8)}
 [hidden]{display:none!important}button{cursor:pointer;border:1px solid #bdd7d654;border-radius:3px;padding:12px 22px;font:inherit;color:inherit;background:#092126bd;letter-spacing:2px}button:hover,button:focus-visible{border-color:#e6c184;color:#ffda99}button:active{transform:translateY(2px)}
 h1,h2,.serif{font-family:"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;font-weight:500}h1{font-size:clamp(50px,7.7vw,140px);letter-spacing:.1em;margin:2vh 0 1vh;white-space:nowrap;text-shadow:0 4px 32px #000}
-#home{background:linear-gradient(90deg,#020f15ee,#05172165 48%,transparent 80%),linear-gradient(0deg,#021119cc,transparent 50%),none center / cover;display:flex;flex-direction:column;justify-content:center;padding:0 8vw}
+#home{background:linear-gradient(90deg,#031519f2,#03151955),linear-gradient(0deg,#031519c9,transparent) center / cover;display:flex;flex-direction:column;justify-content:center;padding:0 8vw}
 .small{font:12px monospace;letter-spacing:.23em;color:#c5d9d4}#stamp{display:inline-block;color:#ffe9ca;background:#963928;border:2px double #a04435;outline:1px solid #cf7353;writing-mode:vertical-rl;font:15px serif;padding:5px 3px;letter-spacing:3px;vertical-align:middle;margin-left:9px}
 #home p{letter-spacing:.28em;color:#c3d4d2;margin:0 0 8vh}.primary{background:#e1d5b9;color:#132425;min-width:166px;border-color:#e1d5b9;font-weight:bold}.primary:hover{background:#fff0cd;color:#112}
 #foot{position:absolute;bottom:5%;left:8vw;right:8vw;display:flex;justify-content:space-between;border-top:1px solid #eef5dd40;padding-top:14px;font-size:12px;color:#afbfbf;letter-spacing:2px}
@@ -17,7 +17,7 @@ h1,h2,.serif{font-family:"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;f
 #film{background:#000}video{object-fit:contain}#skip{position:absolute;bottom:5%;right:4%}#fx{pointer-events:none;opacity:.35;background:repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 4px)}
 @media(pointer:coarse),(max-width:720px){#stick{display:block}#hint{font-size:10px;letter-spacing:1px}#act{left:auto;right:6%;transform:none}#goal{font-size:14px}#tools button{padding:8px}#home{background-position:60% center}#home p{font-size:12px}.panel{padding:16px}#story{font-size:14px;line-height:1.55}.small,#foot{font-size:10px}#opts button{font-size:13px}#stamp{font-size:12px}}
 
-#home{background:linear-gradient(90deg,#031519f2,#03151955),linear-gradient(0deg,#031519c9,transparent)}
+
 #album{display:block;max-width:100%;max-height:32vh;margin:0 auto 12px}
 #finder{position:absolute;inset:14% 7%;border:1px solid #ffffff99;display:grid;place-items:center;font-size:23px;box-shadow:0 0 0 100vmax #02111144}
 #finder:not([hidden])~#quest,#finder:not([hidden])~#hint{display:none}
@@ -25,10 +25,14 @@ h1,h2,.serif{font-family:"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;f
 #tools{padding-right:env(safe-area-inset-right)}
 @media(max-width:650px){#tools{top:auto;bottom:1%;left:0;justify-content:center}#hint{display:none}#act,#stick{bottom:19%}#quest{max-width:92%}#tools button{min-height:42px}#act{max-width:53%;white-space:normal;padding:10px}}
 @media(max-height:450px){#foot{bottom:2%;padding-top:4px}#home p{margin-bottom:4vh}#goal{font-size:13px}#quest{max-width:48%}#hint{display:none}.panel{padding:10px}#story,h2{margin-bottom:8px}#album{max-height:22vh}}
+
+#blocked{position:absolute;top:21%;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;background:#06191eda;padding:5px 12px;color:#ffe5b0}
+#finder{background:linear-gradient(90deg,transparent 33%,#fff3 33%,transparent 33.3%,transparent 66%,#fff3 66%,transparent 66.3%),linear-gradient(transparent 33%,#fff3 33%,transparent 33.3%,transparent 66%,#fff3 66%,transparent 66.3%)}
+@media(max-width:380px){#tools button{padding:6px 5px;letter-spacing:1px}#resume{padding:12px}#start{min-width:0}}
 </style></head><body>
 <canvas id="world"></canvas><div id="shade"></div>
-<div id="hud" hidden><div hidden id="finder">＋</div><div id="quest"><div class="small" id="time"></div><div id="goal"></div></div><div id="tools"><button id="phone">手机</button><button id="journal">记录</button><button id="lamp">手电</button><button id="pause">暂停</button></div><button id="mark"></button><button id="act"></button><div id="hint"></div><div id="stick"><div id="nub"></div></div></div>
-<section id="home"><div class="small">卷 一　 /　雨 湖　　·　　序 章</div><h1>潜龙在渊<span id="stamp">雨湖</span></h1><p class="serif">十月初四　·　一家人的露营日</p><div><button id="start" class="primary">进入营地　 →</button></div><div id="foot"><span>耳机体验更佳　 ·　含短暂闪光</span><span>V 0.1</span></div></section>
+<div id="hud" hidden><div hidden id="finder">＋</div><div id="quest"><div class="small" id="time"></div><div id="goal"></div></div><div id="tools"><button id="phone">手机</button><button id="journal">记录</button><button id="turn" hidden>回头</button><button id="lamp">手电</button><button id="pause">暂停</button></div><button id="mark"></button><button id="act"></button><div id="blocked" hidden>前方受阻 · 请绕行</div><div id="hint"></div><div id="stick"><div id="nub"></div></div></div>
+<section id="home"><div class="small">雨 湖　 /　第一章　·　湖畔人家</div><h1>潜龙在渊<span id="stamp">雨湖</span></h1><p class="serif">十月初四　·　一家人的露营日</p><div><button id="start" class="primary">进入营地　 →</button> <button id="resume" hidden>继续</button></div><div id="foot"><span>耳机体验更佳　 ·　含短暂闪光</span><span>V 0.2</span></div></section>
 <section id="film" hidden><video id="clip" playsinline src="assets/lake.mp4"></video><button id="skip">跳过 ›</button></section>
 <div id="fx" hidden></div>
 <section id="modal" hidden><div class="panel"><h2 id="speaker"></h2><img hidden id="album"><p id="story"></p><div id="opts"></div></div></section>
