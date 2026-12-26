@@ -96,7 +96,35 @@ try {
       );
       await opt();
       await nav("dock");
-      if (!mobile) await shot("dock");
+      if (!mobile) {
+        await shot("dock");
+        await hit("#phone");
+        await shot("camera");
+        await hit("#phone");
+      }
+      if (!mobile) {
+        for (const name of ["dock", "car", "tent"]) {
+          await nav(name);
+          await hit("#phone");
+          await hit("#plus");
+          await hit("#plus");
+          if (name === "tent") await drag(610, 0);
+          await p.waitForFunction(() =>
+            document.getElementById("field").textContent.includes("可以拍摄"),
+          );
+          await act();
+          assert.ok((await state()).collection[name]);
+          if (name === "tent") {
+            if (!(await p.locator("#book").evaluate((el) => el.open)))
+              await hit("#book summary");
+            await shot("collection");
+            const file = p.waitForEvent("download");
+            await hit("#book a");
+            assert.ok(fs.statSync(await (await file).path()).size > 12000);
+          }
+          await opt();
+        }
+      }
       await nav("home");
       if (!mobile) await p.keyboard.press("e");
       else await act();
@@ -105,6 +133,16 @@ try {
       if (!mobile) await shot("shore");
       await act();
       await opt(2);
+      await nav("dock");
+      await hit("#phone");
+      await p.waitForFunction(
+        () => document.getElementById("field").textContent.includes("可以拍摄"),
+        null,
+        { timeout: 24000 },
+      );
+      await act();
+      assert.ok((await state()).collection.water);
+      await opt();
       await nav("tent");
       await act();
       await act();
@@ -113,6 +151,7 @@ try {
       await p.reload();
       await ready();
       await hit("#resume");
+      assert.ok((await state()).collection.water);
       await act();
       await opt();
       await opt(2);
@@ -140,6 +179,14 @@ try {
         );
         x = u;
         y = v;
+        if (format !== 1)
+          await p.waitForFunction(
+            (k) =>
+              JSON.parse(localStorage.getItem("rainlake.cinema.5")).collection[
+                k
+              ],
+            v === 0.58 ? "scan9" : v === 0.39 ? "scan10" : "scan4",
+          );
         await act();
         if (v > 0.3) await opt();
       }

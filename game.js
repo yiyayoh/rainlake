@@ -270,6 +270,9 @@ function dialog(title, body, arr) {
   }
 }
 function start() {
+  collection = {};
+  lakeClock = lock = 0;
+  lockStage = -1;
   light.visible = false;
   step = 0;
   visit("home");
@@ -518,6 +521,10 @@ function visit(id) {
   place = id;
   view.set(id === "home" && mode === "home" ? "home" : backdrop());
   if (mode === "play") {
+    if (disturbed() && innerWidth < innerHeight) {
+      view.fx = 0.81;
+      view.layout();
+    }
     refresh();
     save();
   }
@@ -539,6 +546,7 @@ function save() {
     muted,
     lit: light.visible,
     moments,
+    collection,
     caption: roll.at(-1)?.label,
     previous: roll.slice(0, -1),
   };
@@ -562,6 +570,10 @@ function save() {
       }
       $("storage").hidden = false;
       $("storage").textContent = "浏览器无法保存进度，照片请另存。";
+      if (data.collection) {
+        delete data.collection;
+        continue;
+      }
       $("resume").hidden = true;
       return;
     }
@@ -591,6 +603,9 @@ function resume() {
       z,
       muted,
     } = d);
+    collection = d.collection || {};
+    lock = lakeClock = 0;
+    lockStage = -1;
     moments = Array.isArray(d.moments) ? d.moments : [];
     roll = Array.isArray(d.previous)
       ? d.previous
@@ -614,6 +629,9 @@ function change(next) {
   drag = null;
   clearObserve();
   mode = next;
+  $("book").hidden = true;
+  $("book").open = false;
+  view.disturbed = false;
   modal.removeAttribute("data-journal");
   view.exposure = 0;
   camera = false;
@@ -714,6 +732,12 @@ function phone() {
   view.exposure = 0;
   clearObserve();
   resetFocus();
+  if (camera && disturbed() && !collection.water) {
+    view.fx = 0.82;
+    view.fy = 0.55;
+    view.zoom = 2.35;
+    view.layout();
+  }
   if (camera && ready() && step === 6) {
     view.fx = 0.52;
     view.fy = 0.54;
@@ -748,6 +772,8 @@ function shoot() {
       thumb.width,
       thumb.height,
     );
+  const before = Object.keys(collection).length;
+  collect(thumb);
   photo = thumb.toDataURL("image/jpeg", 0.91);
   roll.push({ src: photo, label: describe() });
   if (roll.length > 6) roll.shift();
@@ -782,7 +808,13 @@ function shoot() {
       );
     }
     showPhoto();
-  } else journal();
+  } else {
+    journal();
+    if (Object.keys(collection).length > before) {
+      $("speaker").textContent = "已收录　·　" + moments.at(-1).label;
+      $("book").open = true;
+    }
+  }
 }
 function showPhoto() {
   if (!roll.length) return;
@@ -869,6 +901,7 @@ function journal() {
   if (roll.length || moments.length) $("story").hidden = !notes.some(Boolean);
   showPhoto();
   showMoments();
+  notebook();
   modal.dataset.journal = "yes";
 }
 function pause() {
@@ -1143,11 +1176,196 @@ addEventListener("popstate", () => {
     }
   }
 });
+import { swell } from "./cinema/water.js";
+const subjects = {
+  tent: [0.205, 0.562, "帐边的灯"],
+  car: [0.6, 0.61, "车里的收音机"],
+  dock: [0.558, 0.445, "桥尽头的灯"],
+};
+let collection = {},
+  lakeClock = 0,
+  lock = 0,
+  lockStage = -1;
+function disturbed() {
+  return [6, 2, 8, 3, 5].includes(step) && view.key === "dock";
+}
+function aimed(u, v) {
+  const [a, b] = view.screen(u, v);
+  return (
+    Math.abs(a - 0.5) < 0.205 &&
+    Math.abs(b - (innerWidth <= 680 && innerHeight > 490 ? 0.45 : 0.48)) < 0.175
+  );
+}
+function assignment() {
+  if (
+    disturbed() &&
+    !collection.water &&
+    (collection.dock || view.fx > 0.7 || !aimed(0.558, 0.445))
+  ) {
+    const { u, v, strength } = swell(lakeClock);
+    return ["water", "右岸水纹", strength > 0.28 && aimed(u, v)];
+  }
+  const item = subjects[view.key];
+  if (!item || collection[view.key]) return null;
+  return [view.key, item[2], aimed(item[0], item[1])];
+}
+function fieldwork(dt) {
+  if (mode !== "play") return;
+  if (disturbed() || flying()) lakeClock += dt;
+  view.lakeTime = lakeClock;
+  view.disturbed = disturbed();
+  let line = "";
+  if (flying()) {
+    if (step !== lockStage) {
+      lock = 0;
+      lockStage = step;
+    }
+    if (!collection["scan" + step]) {
+      lock = clamp(lock + (ready() ? dt : -dt * 2), 0, 1.5);
+      line = ready()
+        ? "保持悬停　" + Math.floor((lock / 1.5) * 100) + "%"
+        : "可选记录　·　对准后悬停";
+      if (lock >= 1.5) {
+        collection["scan" + step] = true;
+        const total = [9, 10, 4].filter((i) => collection["scan" + i]).length;
+        remember(
+          "track" + step,
+          [
+            "雨点往下落，回波却在横着走。",
+            "两处水纹之间隔着很远，起伏的间隔却一样。",
+            "三次回波首尾相连，像有什么在湖下翻了个身。",
+          ][total - 1],
+        );
+        line = "";
+      }
+    }
+  } else if (camera) {
+    const entry = assignment();
+    if (entry)
+      line =
+        entry[1] +
+        "　·　" +
+        (view.zoom < 1.45
+          ? "放大至 1.5×"
+          : !entry[2]
+            ? "移到框中央"
+            : "可以拍摄");
+  } else if (disturbed() && !collection.water)
+    line = "桥右侧的水面　·　用手机观察";
+  const el = $("field");
+  if (el.textContent !== line) {
+    el.textContent = line;
+    el.hidden = !line;
+  }
+}
+function collect(thumb) {
+  const entry = assignment();
+  if (!entry || view.zoom < 1.45 || !entry[2]) return;
+  const [key, label] = entry;
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 240;
+  const side = Math.min(thumb.width, thumb.height);
+  const point = swell(lakeClock);
+  const [a, b] = view.screen(
+    ...(subjects[key]?.slice(0, 2) ?? [point.u, point.v]),
+  );
+  const rect = $("finder").getBoundingClientRect();
+  const cx = ((a * innerWidth - rect.x) * thumb.width) / rect.width;
+  const cy = ((b * innerHeight - rect.y) * thumb.height) / rect.height;
+  tile
+    .getContext("2d")
+    .drawImage(
+      thumb,
+      clamp(cx - side / 2, 0, thumb.width - side),
+      clamp(cy - side / 2, 0, thumb.height - side),
+      side,
+      side,
+      0,
+      0,
+      240,
+      240,
+    );
+  collection[key] = tile.toDataURL("image/jpeg", 0.84);
+  moments.push({
+    key: "shot-" + key,
+    label: describe(),
+    text:
+      key === "water"
+        ? "它逆着风走，水下有一排青黑的脊。"
+        : "拍下了" + label + "。",
+  });
+}
+function notebook() {
+  const box = $("book");
+  box.hidden = false;
+  box.replaceChildren();
+  const names = Object.keys(subjects),
+    count = names.filter((n) => collection[n]).length;
+  const summary = document.createElement("summary");
+  const scansDone = [9, 10, 4].filter((i) => collection["scan" + i]).length;
+  summary.textContent =
+    "露营影集　" +
+    count +
+    " / 3" +
+    (collection.water ? "　·　水纹已收录" : "") +
+    (scansDone ? "　·　回波 " + scansDone + "/3" : "");
+  box.append(summary);
+  const grid = document.createElement("div");
+  for (const name of names) {
+    const fig = document.createElement("figure");
+    if (collection[name]) {
+      const img = new Image();
+      img.src = collection[name];
+      fig.append(img);
+    }
+    const cap = document.createElement("figcaption");
+    cap.textContent = subjects[name][2];
+    fig.append(cap);
+    grid.append(fig);
+  }
+  box.append(grid);
+  if (count < 3) {
+    const p = document.createElement("p");
+    p.textContent =
+      "用手机放大到 1.5×，将景物移至中央。集齐三张，可保存一张旅行明信片。";
+    box.append(p);
+  } else {
+    const link = document.createElement("a");
+    link.href = "#";
+    link.textContent = "保存三联明信片 ↓";
+    link.download = "雨湖露营.jpg";
+    link.onclick = () => {
+      const card = document.createElement("canvas");
+      card.width = 924;
+      card.height = 446;
+      const g = card.getContext("2d");
+      g.fillStyle = "#efe9d9";
+      g.fillRect(0, 0, 924, 446);
+      g.fillStyle = "#173335";
+      g.font = "30px serif";
+      g.fillText("雨 湖   /   露 营 日", 34, 54);
+      g.font = "17px serif";
+      g.fillText("十月初四     ·     雨", 738, 50);
+      Array.from(grid.querySelectorAll("img")).forEach((img, i) => {
+        g.drawImage(img, 34 + i * 289, 84, 278, 278);
+        g.fillText(
+          "0" + (i + 1) + "    " + subjects[names[i]][2],
+          34 + i * 289,
+          403,
+        );
+      });
+      link.href = card.toDataURL("image/jpeg", 0.95);
+    };
+    box.append(link);
+  }
+}
+
 let last = 0;
 function render(ms) {
   const air = flying() && mode !== "home";
   const dt = Math.min(0.06, (ms - last) / 1000);
   last = ms;
+  fieldwork(dt);
   if (mode === "play") {
     const key = (a, b) => Number(keys.has(a) || keys.has(b));
     let dx = key("KeyD", "ArrowRight") - key("KeyA", "ArrowLeft"),

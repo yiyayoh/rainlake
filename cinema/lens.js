@@ -1,3 +1,4 @@
+import { below, wake } from "./water.js";
 import home from "./home.png";
 import shore from "./shore.png";
 import dock from "./dock.png";
@@ -362,6 +363,7 @@ export class Camera {
       g.fillRect(0, 0, w, h);
     }
     if (drone) {
+      below(g, this.lakeTime, drone, this);
       this.sonar(t, drone);
     } else {
       g.save();
@@ -384,7 +386,10 @@ export class Camera {
         g.globalAlpha = 1;
         g.globalCompositeOperation = "source-over";
       }
-      if (key === "dock") this.drawDock(g, t);
+      if (key === "dock") {
+        if (this.disturbed) wake(g, this.lakeTime);
+        this.drawDock(g, t);
+      }
       if (pond) this.drawRipples(g, t, pond, key === "home" ? 23 : 72, 0);
       if (pondLeft) this.drawRipples(g, t, pondLeft, 28, 120);
       if (steam) {

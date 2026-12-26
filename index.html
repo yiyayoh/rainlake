@@ -761,6 +761,73 @@
           padding: 5px 10px;
         }
       }
+
+      #field {
+        position: absolute;
+        top: 19%;
+        left: 50%;
+        transform: translateX(-50%);
+        font: 13px var(--serif);
+        white-space: nowrap;
+        border: 1px solid #eac99166;
+        background: #051716cf;
+        padding: 7px 13px;
+        color: #ffe6b0;
+        border-radius: 4px;
+      }
+      #book {
+        border-top: 1px solid #eacd9338;
+        padding: 10px 0;
+        font-size: 14px;
+        color: #ecd5a9;
+      }
+      #book summary {
+        cursor: pointer;
+      }
+      #book div {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      #book figure {
+        width: 33%;
+        margin: 0;
+        text-align: center;
+        align-content: end;
+        background: #142729;
+        border: 1px solid #ffffff20;
+        padding: 6px;
+      }
+      #book img {
+        width: 100%;
+        max-width: 132px;
+      }
+      #book figcaption {
+        font-size: 12px;
+        line-height: 1.8;
+      }
+      #book a {
+        display: block;
+        text-align: center;
+        padding: 10px;
+        color: #ffedc6;
+      }
+      #book p {
+        color: #cfdbd6;
+        line-height: 1.6;
+      }
+      @media (max-width: 680px) {
+        #field {
+          top: 23%;
+        }
+      }
+      @media (max-height: 490px) {
+        #field {
+          top: 20%;
+          font-size: 11px;
+          padding: 4px 7px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -768,6 +835,7 @@
     <div id="shade"></div>
     <div id="hud" hidden>
       <div id="finder" hidden><i id="focus"></i><b id="mag"></b></div>
+      <div id="field" hidden></div>
       <div id="scan" hidden>＋</div>
       <div id="quest">
         <div class="small" id="time"></div>
@@ -811,7 +879,7 @@
         <button id="resume" hidden>继续</button>
       </div>
       <div id="foot">
-        <span>耳机体验更佳　·　含短暂闪光</span><span>V 0.7</span>
+        <span>耳机体验更佳　·　含短暂闪光</span><span>V 0.8</span>
       </div>
     </section>
     <section id="film" hidden>
@@ -837,6 +905,7 @@
             ><button id="newer" aria-label="下一张">›</button>
           </div>
         </div>
+        <details id="book" hidden></details>
         <details id="moments" hidden>
           <summary></summary>
           <div id="entries"></div>
