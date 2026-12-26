@@ -2,7 +2,8 @@ import { chromium } from "playwright-core";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-fs.mkdirSync("shots", { recursive: true });
+const folder = process.env.SHOTS || "test-shots";
+fs.mkdirSync(folder, { recursive: true });
 const launchOpts = fs.existsSync("/usr/bin/chromium")
   ? { executablePath: "/usr/bin/chromium", args: ["--no-sandbox"] }
   : { channel: "chrome" };
@@ -38,7 +39,7 @@ try {
         });
       const shot = async (name) => {
         await p.waitForTimeout(750);
-        await p.screenshot({ path: "shots/" + name + ".jpg", quality: 94 });
+        await p.screenshot({ path: folder + "/" + name + ".jpg", quality: 94 });
       };
       const state = () =>
         p.evaluate(() => JSON.parse(localStorage.getItem("rainlake.cinema.5")));

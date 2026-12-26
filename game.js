@@ -1,4 +1,4 @@
-import { Camera, preload, ensureScene } from "./cinema/lens.js";
+import { Camera, preload } from "./cinema/lens.js";
 const $ = (id) => document.getElementById(id),
   canvas = $("world"),
   clip = $("clip"),
@@ -60,7 +60,22 @@ const sites = [
 ];
 const scans = { 9: [0.69, 0.58], 10: [0.315, 0.39], 4: [0.54, 0.263] };
 const clamp = (n, l, h) => Math.max(l, Math.min(n, h));
-const touch = matchMedia("(pointer:coarse)").matches;
+const fingers = new Map();
+let pinch = null,
+  roll = [],
+  moments = [],
+  selected = 0,
+  focusTimer;
+const describe = () => tasks[step][0] + "  ·  " + locations[place];
+function remember(key, text) {
+  if (moments.some((m) => m.key === key)) {
+    observe(text);
+    return;
+  }
+  moments.push({ key, text, label: describe() });
+  save();
+  observe(text + "　· 已记下");
+}
 const titles = ["湖畔人家", "雨落无声", "第五个人", "湖下之城", "潜龙在渊"];
 const chapter = [0, 0, 1, 2, 3, 4, 1, 2, 2, 3, 3];
 const flying = () => [4, 9, 10].includes(step);
@@ -80,7 +95,12 @@ const tasks = [
 
 const observations = {
   home: [
-    [0.32, 0.78, 0.14, "搪瓷锅里的菌菇汤咕嘟冒着热气，雨点敲在天幕上密密麻麻。"],
+    [
+      0.32,
+      0.78,
+      0.14,
+      "搪瓷锅里的菌菇汤咕嘟冒着热气，雨点敲在天幕上密密麻麻。",
+    ],
     [0.62, 0.71, 0.1, "马灯玻璃罩上凝了一层细水雾，火苗在潮气里轻轻晃着。"],
     [0.5, 0.22, 0.18, "对岸山林被雨雾压低了半截，湖面泛着冷青色。"],
   ],
@@ -97,15 +117,30 @@ const observations = {
     [0.86, 0.36, 0.15, "湖风从帐篷侧边灌过来，雨丝斜斜掠过水面。"],
   ],
   dock: [
-    [0.28, 0.66, 0.12, "铁皮马灯被雨水打得发凉，暖光把湿木板照得像涂了一层油。"],
-    [0.55, 0.45, 0.11, "尽头那盏灯隔着雨幕微微发晕，再往前就是深不见底的湖心。"],
+    [
+      0.28,
+      0.66,
+      0.12,
+      "铁皮马灯被雨水打得发凉，暖光把湿木板照得像涂了一层油。",
+    ],
+    [
+      0.55,
+      0.45,
+      0.11,
+      "尽头那盏灯隔着雨幕微微发晕，再往前就是深不见底的湖心。",
+    ],
   ],
   car: [
     [0.2, 0.55, 0.18, "进山的碎石路积满了水洼，林子深处只剩一盏孤零零的路灯。"],
     [0.75, 0.25, 0.18, "雨刮器停在前挡风玻璃上，水珠顺着车窗一道道往下滑。"],
   ],
   pilot: [
-    [0.64, 0.78, 0.12, "木桩上的马灯和折叠机身都沾了细雨珠，湖风比刚才更凉了。"],
+    [
+      0.64,
+      0.78,
+      0.12,
+      "木桩上的马灯和折叠机身都沾了细雨珠，湖风比刚才更凉了。",
+    ],
   ],
   bank: [
     [0.25, 0.72, 0.2, "岸边湿石块映着营地漏过来的微光，雨水把落叶拍在泥里。"],
@@ -147,11 +182,38 @@ function audio() {
   src.loop = true;
   src.connect(filter).connect(gain);
   src.start();
+  const water = ctx.createBiquadFilter(),
+    wave = ctx.createGain(),
+    swell = ctx.createOscillator(),
+    depth = ctx.createGain(),
+    shoreMix = ctx.createGain();
+  water.type = "bandpass";
+  water.frequency.value = 460;
+  water.Q.value = 0.85;
+  wave.gain.value = 0.6;
+  depth.gain.value = 0.35;
+  swell.frequency.value = 0.21;
+  shoreMix.gain.value = 0;
+  swell.connect(depth).connect(wave.gain);
+  swell.start();
+  src.connect(water).connect(wave).connect(shoreMix).connect(gain);
   let weather = "";
   setInterval(() => {
     if (!gain.gain.value || ctx.state !== "running") return;
     if (weather !== view.key) {
       weather = view.key;
+      shoreMix.gain.setTargetAtTime(
+        {
+          dock: 0.98,
+          shore: 0.74,
+          bank: 0.84,
+          pilot: 0.75,
+          home: 0.23,
+          supper: 0.2,
+        }[weather] || 0,
+        ctx.currentTime,
+        0.5,
+      );
       filter.frequency.setTargetAtTime(
         { tent: 640, car: 820, shore: 2100, dock: 2400 }[weather] || 1300,
         ctx.currentTime,
@@ -196,8 +258,10 @@ function dialog(title, body, arr) {
   clearObserve();
   change("dialog");
   $("speaker").textContent = title;
+  $("story").hidden = false;
   $("story").textContent = body;
   $("opts").replaceChildren();
+  modal.querySelector(".panel").scrollTop = 0;
   for (const [label, fn] of arr) {
     let b = document.createElement("button");
     b.textContent = label;
@@ -211,6 +275,8 @@ function start() {
   visit("home");
   answer = false;
   photo = "";
+  roll = [];
+  moments = [];
   notes = [];
   audio();
   turned = false;
@@ -294,8 +360,9 @@ function ending(good) {
   );
 }
 function interact() {
+  if (mode !== "play") return;
   if (camera) return shoot();
-  if (mode !== "play" || !ready()) return;
+  if (!ready()) return;
   switch (step) {
     case 6:
       phone();
@@ -456,28 +523,48 @@ function visit(id) {
   }
 }
 function save() {
-  try {
-    localStorage.setItem(
-      saveKey,
-      JSON.stringify({
-        step,
-        place,
-        notes,
-        photo,
-        code,
-        channel,
-        heard,
-        answer,
-        turned,
-        x,
-        z,
-        muted,
-        lit: light.visible,
-      }),
-    );
-    $("resume").hidden = false;
-  } catch {
-    $("resume").hidden = true;
+  $("storage").hidden = true;
+  const data = {
+    step,
+    place,
+    notes,
+    photo,
+    code,
+    channel,
+    heard,
+    answer,
+    turned,
+    x,
+    z,
+    muted,
+    lit: light.visible,
+    moments,
+    caption: roll.at(-1)?.label,
+    previous: roll.slice(0, -1),
+  };
+  for (;;) {
+    try {
+      localStorage.setItem(saveKey, JSON.stringify(data));
+      $("resume").hidden = false;
+      return;
+    } catch {
+      if (data.previous.length) {
+        $("storage").hidden = false;
+        $("storage").textContent = "存储空间不足，较早的照片请先保存到设备。";
+        data.previous.shift();
+        continue;
+      }
+      if (data.photo) {
+        $("storage").hidden = false;
+        $("storage").textContent = "照片仅本次可见，请保存到设备。";
+        data.photo = "";
+        continue;
+      }
+      $("storage").hidden = false;
+      $("storage").textContent = "浏览器无法保存进度，照片请另存。";
+      $("resume").hidden = true;
+      return;
+    }
   }
 }
 function resume() {
@@ -504,6 +591,14 @@ function resume() {
       z,
       muted,
     } = d);
+    moments = Array.isArray(d.moments) ? d.moments : [];
+    roll = Array.isArray(d.previous)
+      ? d.previous
+          .slice(-5)
+          .filter((pic) => pic?.src?.startsWith("data:image/jpeg"))
+      : [];
+    if (photo?.startsWith("data:image/jpeg"))
+      roll.push({ src: photo, label: d.caption || "旧照片" });
     light.visible = d.lit;
     audio();
     try {
@@ -519,8 +614,13 @@ function change(next) {
   drag = null;
   clearObserve();
   mode = next;
+  modal.removeAttribute("data-journal");
+  view.exposure = 0;
   camera = false;
-  $("album").hidden = true;
+  fingers.clear();
+  pinch = null;
+  $("roll").hidden = $("moments").hidden = true;
+  $("moments").open = false;
   $("finder").hidden = true;
   hud.hidden = next !== "play";
   modal.hidden = next !== "dialog";
@@ -561,8 +661,9 @@ function refresh() {
     [time, goal] = tasks[step];
   $("time").textContent =
     (air ? "航拍　·　12 m" : titles[chapter[step]]) + "　 /　" + time;
-  $("goal").textContent = camera ? "手机取景　·　拖动构图" : goal;
+  $("goal").textContent = camera ? "手机取景　·　点按测光" : goal;
   $("finder").hidden = !camera;
+  updateMag();
   $("scan").hidden = !air;
   $("tools").querySelector("#phone").hidden = $("lamp").hidden = air;
   $("phone").setAttribute("aria-pressed", camera);
@@ -610,7 +711,9 @@ function lamp() {
 function phone() {
   if (mode !== "play" || flying()) return;
   camera = !camera;
+  view.exposure = 0;
   clearObserve();
+  resetFocus();
   if (camera && ready() && step === 6) {
     view.fx = 0.52;
     view.fy = 0.54;
@@ -621,12 +724,33 @@ function phone() {
 }
 function shoot() {
   const thumb = document.createElement("canvas");
-  thumb.width = 660;
-  thumb.height = Math.round((660 * view.h) / view.w);
+  const rect = $("finder").getBoundingClientRect();
+  const ratio = Math.min(
+    view.w / innerWidth,
+    1024 / Math.max(rect.width, rect.height),
+  );
+  thumb.width = Math.round(rect.width * ratio);
+  thumb.height = Math.round(rect.height * ratio);
   view.prev = null;
   render(performance.now());
-  thumb.getContext("2d").drawImage(canvas, 0, 0, thumb.width, thumb.height);
-  photo = thumb.toDataURL("image/jpeg", 0.86);
+  const sx = view.w / innerWidth,
+    sy = view.h / innerHeight;
+  thumb
+    .getContext("2d")
+    .drawImage(
+      canvas,
+      rect.x * sx,
+      rect.y * sy,
+      rect.width * sx,
+      rect.height * sy,
+      0,
+      0,
+      thumb.width,
+      thumb.height,
+    );
+  photo = thumb.toDataURL("image/jpeg", 0.91);
+  roll.push({ src: photo, label: describe() });
+  if (roll.length > 6) roll.shift();
   camera = false;
   save();
   if (step === 6 && place === "tent") {
@@ -661,19 +785,91 @@ function shoot() {
   } else journal();
 }
 function showPhoto() {
-  if (photo) {
-    $("album").src = photo;
-    $("album").hidden = false;
+  if (!roll.length) return;
+  $("roll").hidden = false;
+  displayPic(roll.length - 1);
+}
+function displayPic(n) {
+  selected = clamp(n, 0, roll.length - 1);
+  const pic = roll[selected];
+  $("album").src = $("big").src = $("download").href = pic.src;
+  $("download").download =
+    "雨湖-" +
+    pic.label.replace(/[^0-9一-龥]/g, "") +
+    "-" +
+    (selected + 1) +
+    ".jpg";
+  $("caption").textContent = $("stampPic").textContent =
+    pic.label + "　" + (selected + 1) + " / " + roll.length;
+  $("older").disabled = $("prevPic").disabled = selected === 0;
+  $("newer").disabled = $("nextPic").disabled = selected === roll.length - 1;
+}
+$("older").onclick = $("prevPic").onclick = () => displayPic(selected - 1);
+$("newer").onclick = $("nextPic").onclick = () => displayPic(selected + 1);
+$("preview").onclick = () => $("viewer").showModal();
+$("closePic").onclick = () => $("viewer").close();
+$("download").addEventListener(
+  "touchend",
+  (e) => {
+    const t = e.changedTouches[0];
+    if (
+      t &&
+      document.elementFromPoint(t.clientX, t.clientY) === $("download")
+    ) {
+      e.preventDefault();
+      $("download").click();
+    }
+  },
+  { passive: false },
+);
+let slide = null;
+$("big").onpointerdown = (e) => {
+  if (!e.isPrimary) return;
+  slide = { x: e.clientX, y: e.clientY };
+  $("big").setPointerCapture(e.pointerId);
+};
+$("big").ondragstart = (e) => e.preventDefault();
+$("big").onpointercancel = () => (slide = null);
+$("big").onpointerup = (e) => {
+  if (!slide || !e.isPrimary) return;
+  const dx = e.clientX - slide.x,
+    dy = e.clientY - slide.y;
+  if (Math.abs(dx) > 35 && Math.abs(dx) > 1.3 * Math.abs(dy))
+    displayPic(selected - Math.sign(dx));
+  slide = null;
+};
+$("viewer").onkeydown = (e) => {
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    e.preventDefault();
+    displayPic(selected + (e.key === "ArrowRight" ? 1 : -1));
+  }
+};
+function showMoments() {
+  if (!moments.length) return;
+  $("moments").hidden = false;
+  $("moments").querySelector("summary").textContent =
+    "沿途随记　" + moments.length + " 则";
+  $("entries").replaceChildren();
+  for (const { label, text } of moments.slice().reverse()) {
+    const p = document.createElement("p"),
+      stamp = document.createElement("small");
+    stamp.textContent = label;
+    p.append(stamp, text);
+    $("entries").append(p);
   }
 }
 function journal() {
   if (mode !== "play") return;
   dialog(
     "手机　/　调查记录",
-    notes.filter(Boolean).join("\n") || "还没有记录。",
+    notes.filter(Boolean).join("\n") ||
+      "点按身边的物件写下随记，或用手机拍照。相册保留最近六张。",
     [["返回", () => play()]],
   );
+  if (roll.length || moments.length) $("story").hidden = !notes.some(Boolean);
   showPhoto();
+  showMoments();
+  modal.dataset.journal = "yes";
 }
 function pause() {
   if (mode !== "play") return;
@@ -709,10 +905,36 @@ for (const [id, title] of Object.entries(locations)) {
   b.onclick = () => visit(id);
   $("nav").append(b);
 }
-function zoom(d) {
+function updateMag() {
+  if (camera)
+    $("mag").textContent =
+      view.zoom.toFixed(1) +
+      "×　" +
+      (view.exposure > 0 ? "+" : "") +
+      view.exposure.toFixed(1) +
+      " EV";
+}
+function resetFocus() {
+  clearTimeout(focusTimer);
+  $("focus").style.left = $("focus").style.top = "50%";
+}
+function zoom(d, u = 0.5, v = 0.5, du = 0, dv = 0) {
   if (mode !== "play" || flying()) return;
+  const [a, b] = view.local(u - du, v - dv);
   view.zoom = clamp(view.zoom * d, 1, 3);
   view.layout();
+  view.fx = a + ((0.5 - u) * view.w) / view.iw;
+  view.fy = b + ((0.5 - v) * view.h) / view.ih;
+  view.layout();
+  updateMag();
+}
+function span() {
+  const [a, b] = fingers.values();
+  return {
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2,
+    r: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+  };
 }
 function move(dx, dy) {
   if (flying()) {
@@ -742,17 +964,43 @@ $("act").addEventListener(
 );
 canvas.onwheel = (e) => {
   e.preventDefault();
-  zoom(e.deltaY > 0 ? 0.9 : 1.12);
+  zoom(
+    e.deltaY > 0 ? 0.9 : 1.12,
+    e.clientX / innerWidth,
+    e.clientY / innerHeight,
+  );
 };
 canvas.onpointerdown = (e) => {
   if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
   if (mode !== "play") return;
+  if (fingers.size >= (flying() ? 1 : 2)) return;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   canvas.setPointerCapture(e.pointerId);
+  if (fingers.size === 2) {
+    pinch = span();
+    drag = null;
+    return;
+  }
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, total: 0 };
 };
 canvas.onpointermove = (e) => {
   if (mode !== "play") return;
   view.beam = [e.clientX / innerWidth, e.clientY / innerHeight];
+  if (fingers.has(e.pointerId)) {
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) {
+      const now = span();
+      zoom(
+        now.r / pinch.r,
+        now.x / innerWidth,
+        now.y / innerHeight,
+        (now.x - pinch.x) / innerWidth,
+        (now.y - pinch.y) / innerHeight,
+      );
+      pinch = now;
+      return;
+    }
+  }
   if (drag?.id !== e.pointerId) return;
   let dx = e.clientX - drag.x,
     dy = e.clientY - drag.y;
@@ -765,7 +1013,33 @@ canvas.onpointerup = (e) => {
   if (drag?.id !== e.pointerId) return;
   let tap = drag.total < 8;
   drag = null;
-  if (!tap || camera || mode !== "play") return;
+  if (!tap || mode !== "play") return;
+  if (camera) {
+    const r = $("finder").getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      return;
+    resetFocus();
+    const f = $("focus");
+    f.style.left = e.clientX - r.left + "px";
+    f.style.top = e.clientY - r.top + "px";
+    f.animate(
+      [
+        { transform: "translate(-50%,-50%) scale(1.6)" },
+        { transform: "translate(-50%,-50%) scale(1)" },
+      ],
+      { duration: 230 },
+    );
+    focusTimer = setTimeout(resetFocus, 1300);
+    view.beam = [e.clientX / innerWidth, e.clientY / innerHeight];
+    view.meter(...view.beam);
+    updateMag();
+    return;
+  }
   let [u, v] = view.local(e.clientX / innerWidth, e.clientY / innerHeight);
   if (flying()) {
     x = clamp(u, 0.12, 0.88);
@@ -774,24 +1048,29 @@ canvas.onpointerup = (e) => {
     return;
   }
   if (step === 7 && !turned) return;
-  if (ready() && Math.hypot(u - sites[step][0], v - sites[step][1]) < 0.14)
-    return interact();
+  view.touchWater(u, v);
   const list = observations[view.key];
   if (list) {
-    for (const [ou, ov, rad, text] of list) {
+    for (const [idx, [ou, ov, rad, text]] of list.entries()) {
       if (Math.hypot(u - ou, v - ov) < rad) {
-        observe(text);
+        remember(view.key + "-" + idx, text);
         return;
       }
     }
   }
+  if (ready() && Math.hypot(u - sites[step][0], v - sites[step][1]) < 0.14)
+    return interact();
   if (view.key === "home") {
     if (u > 0.74 && v < 0.7) visit("shore");
     else if (u > 0.4 && u < 0.64 && v < 0.57) visit("dock");
     else if (u < 0.17 && v < 0.54) visit("tent");
   }
 };
-canvas.onlostpointercapture = () => (drag = null);
+canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+  if (!fingers.delete(e.pointerId)) return;
+  pinch = null;
+  if (drag?.id === e.pointerId) drag = null;
+};
 addEventListener("keydown", (e) => {
   if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
   if (mode !== "play") return;
@@ -804,7 +1083,7 @@ addEventListener("keydown", (e) => {
     KeyP: phone,
     KeyF: lamp,
     KeyR: turn,
-    Escape: pause,
+    Escape: camera ? phone : pause,
     Equal: () => zoom(1.2),
     Minus: () => zoom(0.83),
   }[e.code];
@@ -816,10 +1095,15 @@ addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => keys.clear());
 function handleViewportChange() {
   view.resize();
+  fingers.clear();
+  pinch = null;
+  drag = null;
   if (mode === "play") buttons();
 }
 addEventListener("resize", handleViewportChange);
-addEventListener("orientationchange", () => setTimeout(handleViewportChange, 120));
+addEventListener("orientationchange", () =>
+  setTimeout(handleViewportChange, 120),
+);
 if (window.visualViewport)
   window.visualViewport.addEventListener("resize", handleViewportChange);
 document.addEventListener("visibilitychange", () => {
@@ -827,6 +1111,24 @@ document.addEventListener("visibilitychange", () => {
     ctx.resume().catch(() => {});
 });
 addEventListener("popstate", () => {
+  if ($("viewer").open) {
+    $("viewer").close();
+    try {
+      history.pushState({ rainlake: true }, "");
+    } catch {}
+    return;
+  }
+  if (
+    mode === "dialog" &&
+    modal.dataset.journal === "yes" &&
+    $("opts").children.length === 1
+  ) {
+    $("opts").firstElementChild.click();
+    try {
+      history.pushState({ rainlake: true }, "");
+    } catch {}
+    return;
+  }
   if (mode === "play") {
     if (camera) {
       phone();

@@ -12,10 +12,11 @@ const urls = { home, shore, dock, car, tent, aerial, pilot, bank, supper };
 const scenes = {
   home: {
     focus: [0.34, 0.5],
-    portraitFocus: [0.36, 0.49],
+    portraitFocus: [0.321, 0.49],
     light: [0.623, 0.705],
     steam: [0.307, 0.724],
-    pond: [0.42, 0.37, 0.74, 0.49],
+    pond: [0.6, 0.36, 0.77, 0.46],
+    pondLeft: [0.365, 0.37, 0.455, 0.45],
     mist: [0.38, 0.27, 0.99, 0.43],
     shelter: 0.44,
   },
@@ -30,10 +31,10 @@ const scenes = {
   dock: {
     focus: [0.5, 0.5],
     portraitFocus: [0.5, 0.52],
-    light: [0.276, 0.66],
+    light: [0.277, 0.675],
     farLight: [0.558, 0.445],
     pond: [0.76, 0.52, 0.99, 0.95],
-    pondLeft: [0.02, 0.54, 0.23, 0.94],
+    pondLeft: [0.08, 0.51, 0.18, 0.79],
     mist: [0.15, 0.25, 0.95, 0.46],
   },
   shore: {
@@ -91,12 +92,14 @@ export const preload = load("home").then(() => {
   const rest = Object.keys(urls).filter((k) => k !== "home");
   const warm = (idx) => {
     if (idx >= rest.length) return;
-    load(rest[idx]).catch(() => {}).finally(() => {
-      const next = () => warm(idx + 1);
-      if (typeof requestIdleCallback === "function")
-        requestIdleCallback(next, { timeout: 600 });
-      else setTimeout(next, 40);
-    });
+    load(rest[idx])
+      .catch(() => {})
+      .finally(() => {
+        const next = () => warm(idx + 1);
+        if (typeof requestIdleCallback === "function")
+          requestIdleCallback(next, { timeout: 600 });
+        else setTimeout(next, 40);
+      });
   };
   warm(0);
 });
@@ -122,7 +125,9 @@ export class Camera {
   constructor(canvas) {
     this.c = canvas;
     this.g = canvas.getContext("2d", { alpha: false });
+    this.exposure = 0;
     this.spot = softSpot();
+    this.splashes = [];
     this.key = "home";
     this.fx = 0.5;
     this.fy = 0.5;
@@ -147,6 +152,20 @@ export class Camera {
       devicePixelRatio || 1,
       2250 / Math.max(innerWidth, innerHeight),
     );
+    if (
+      this.w === Math.round(innerWidth * scale) &&
+      this.h === Math.round(innerHeight * scale)
+    )
+      return;
+    if (
+      this.w &&
+      this.w < this.h !== innerWidth < innerHeight &&
+      this.zoom === 1.065
+    ) {
+      const sc = scenes[this.key];
+      [this.fx, this.fy] =
+        innerWidth < innerHeight ? sc.portraitFocus : sc.focus;
+    }
     this.w = this.c.width = Math.round(innerWidth * scale);
     this.h = this.c.height = Math.round(innerHeight * scale);
     this.g.imageSmoothingEnabled = true;
@@ -172,10 +191,12 @@ export class Camera {
       this.prev.getContext("2d").drawImage(this.c, 0, 0);
       this.fade = performance.now();
     }
+    this.splashes = [];
     this.key = key;
     const sc = scenes[key];
     const portrait = innerWidth < innerHeight;
-    [this.fx, this.fy] = portrait && sc.portraitFocus ? sc.portraitFocus : sc.focus;
+    [this.fx, this.fy] =
+      portrait && sc.portraitFocus ? sc.portraitFocus : sc.focus;
     this.zoom = 1.065;
     this.beam = [0.5, 0.5];
     this.layout();
@@ -198,6 +219,94 @@ export class Camera {
   }
   local(u, v) {
     return [(u * this.w - this.ox) / this.iw, (v * this.h - this.oy) / this.ih];
+  }
+
+  meter(u, v) {
+    const img = images[this.key];
+    if (!img?.naturalWidth) return;
+    const [x, y] = this.local(u, v);
+    const probe = document.createElement("canvas");
+    probe.width = probe.height = 10;
+    const ctx = probe.getContext("2d");
+    ctx.drawImage(
+      img,
+      clamp(x - 0.032, 0, 0.936) * img.naturalWidth,
+      clamp(y - 0.032, 0, 0.936) * img.naturalHeight,
+      0.064 * img.naturalWidth,
+      0.064 * img.naturalHeight,
+      0,
+      0,
+      10,
+      10,
+    );
+    const d = ctx.getImageData(0, 0, 10, 10).data;
+    let yAvg = 0;
+    for (let i = 0; i < d.length; i += 4)
+      yAvg += (0.213 * d[i] + 0.715 * d[i + 1] + 0.072 * d[i + 2]) / 100;
+    this.exposure =
+      Math.round(
+        clamp(Math.log2(92 / Math.max(1, yAvg)) * 0.65, -0.8, 0.8) * 10,
+      ) / 10;
+  }
+  touchWater(u, v) {
+    if (this.key !== "dock") return;
+    if (v < 0.465 || v > 0.95 || u < 0.07 || u > 0.98) return;
+    if (u < 0.735 && (u > 0.18 || v > 0.79)) return;
+    this.splashes.push({
+      x: u * 1672,
+      y: v * 940,
+      start: performance.now() / 1000,
+    });
+    if (this.splashes.length > 6) this.splashes.shift();
+  }
+  drawDock(g, t) {
+    g.save();
+    g.globalCompositeOperation = "screen";
+    // Reflected light is broken by the joints of the wet boards.
+    for (let i = 0; i < 58; i++) {
+      const v = i / 58,
+        x = 931 + 2 * Math.sin(i * 37 + t),
+        y = 496 + v * 246;
+      const l = (4 + v * 18) * (1 + 0.5 * Math.sin(i * 11.5 + t * 1.8));
+      g.globalAlpha =
+        (0.13 + 0.09 * Math.sin(t * 7.8) + 0.05 * Math.cos(t * 13.7 + i)) *
+        (1 - v * 0.76);
+      g.fillStyle = "#ffa650";
+      g.fillRect(x - l, y, 2 * l, 1.6);
+    }
+    g.globalAlpha = 1;
+    for (const [x, y, period] of [
+      [337, 162, 3.9],
+      [512, 205, 5.8],
+      [193, 282, 4.5],
+      [427, 151, 6.2],
+      [560, 193, 3.3],
+    ]) {
+      const k = (t + x * 0.021) % period;
+      const top = y + Math.max(0, k - 0.8) ** 2 * 1130;
+      if (top > 940) continue;
+      const len = k < 0.8 ? 3 + k * 4 : 7 + (k - 0.8) * 31;
+      g.fillStyle = "#c4e2e97a";
+      g.beginPath();
+      g.ellipse(x, top, 1.45, len / 2, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#ffffffae";
+      g.fillRect(x - 1, top + len / 2 - 1, 1.8, 1.5);
+    }
+    this.splashes = this.splashes.filter((s) => t - s.start < 1.8);
+    for (const { x, y, start } of this.splashes) {
+      for (let n = 0; n < 4; n++) {
+        const age = (t - start - n * 0.12) / 1.4;
+        if (age <= 0 || age >= 1) continue;
+        const rx = (9 + age ** 0.72 * 78) * (y / 940);
+        g.strokeStyle = "rgba(194,228,245," + 0.55 * (1 - age) ** 2 + ")";
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.ellipse(x, y, rx, rx * 0.22, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+    g.restore();
   }
   drawRipples(g, t, rect, count, offset) {
     const [a, b, c, d] = rect;
@@ -229,7 +338,10 @@ export class Camera {
       0.21 + 0.042 * Math.sin(t * 7.8) + 0.028 * Math.cos(t * 13.7);
     g.globalCompositeOperation = "screen";
     const glow = g.createRadialGradient(x, y, 0, x, y, radius);
-    glow.addColorStop(0, "rgba(255,186,92," + (flicker * intensity).toFixed(3) + ")");
+    glow.addColorStop(
+      0,
+      "rgba(255,186,92," + (flicker * intensity).toFixed(3) + ")",
+    );
     glow.addColorStop(
       0.42,
       "rgba(255,156,64," + (flicker * 0.42 * intensity).toFixed(3) + ")",
@@ -243,7 +355,8 @@ export class Camera {
       im = images[key];
     if (!im?.naturalWidth) return;
     g.drawImage(im, ox, oy, iw, ih);
-    const { light, farLight, steam, pond, pondLeft, mist, shelter } = scenes[key];
+    const { light, farLight, steam, pond, pondLeft, mist, shelter } =
+      scenes[key];
     if (dusk) {
       g.fillStyle = "rgba(1,14,27," + dusk + ")";
       g.fillRect(0, 0, w, h);
@@ -271,7 +384,8 @@ export class Camera {
         g.globalAlpha = 1;
         g.globalCompositeOperation = "source-over";
       }
-      if (pond) this.drawRipples(g, t, pond, 72, 0);
+      if (key === "dock") this.drawDock(g, t);
+      if (pond) this.drawRipples(g, t, pond, key === "home" ? 23 : 72, 0);
       if (pondLeft) this.drawRipples(g, t, pondLeft, 28, 120);
       if (steam) {
         g.globalCompositeOperation = "screen";
@@ -297,13 +411,23 @@ export class Camera {
       g.restore();
 
       g.save();
+      const covered = (x, y, near) => {
+        const a = (x * w - ox) / iw,
+          b = (y * h - oy) / ih;
+        if (key === "car") return true;
+        if (key === "home" && (b > 0.55 || (b < 0.23 && a < 0.55))) return true;
+        if (key === "supper" && b > 0.64) return true;
+        if (key === "tent" && b > 0.51) return true;
+        if (key === "shore" && near && a > 0.17 && a < 0.88) return true;
+        return shelter && a < shelter + (near ? 0.04 : 0);
+      };
       g.strokeStyle = "#dfecf425";
       g.lineWidth = 0.8;
       g.beginPath();
       for (const [u, v, r] of this.rain) {
         let y = (v + t * (0.52 + 0.58 * r)) % 1,
           x = (u + 1 - y * 0.034) % 1;
-        if (shelter && x < shelter) continue;
+        if (covered(x, y, false)) continue;
         g.moveTo(w * x, h * y);
         g.lineTo(w * x + 1.4, h * y - h * (0.006 + 0.016 * r));
       }
@@ -315,7 +439,7 @@ export class Camera {
       for (const [u, v, r] of this.nearRain) {
         let y = (v + t * (0.98 + 0.72 * r)) % 1,
           x = (u + 1 - y * 0.045) % 1;
-        if (shelter && x < shelter + 0.04) continue;
+        if (covered(x, y, true)) continue;
         g.moveTo(w * x, h * y);
         g.lineTo(w * x + 2.3, h * y - h * (0.014 + 0.024 * r));
       }
@@ -339,6 +463,19 @@ export class Camera {
         g.fillStyle = r;
         g.fillRect(0, 0, w, h);
       }
+    }
+    if (this.exposure) {
+      g.save();
+      if (this.exposure > 0) {
+        g.globalCompositeOperation = "screen";
+        g.globalAlpha = 2 ** this.exposure - 1;
+        g.drawImage(this.c, 0, 0);
+      } else {
+        g.globalAlpha = 1 - 2 ** this.exposure;
+        g.fillStyle = "#000";
+        g.fillRect(0, 0, w, h);
+      }
+      g.restore();
     }
     if (this.prev) {
       const p = clamp((performance.now() - this.fade) / 420, 0, 1);
