@@ -858,6 +858,70 @@
           padding: 6px 10px;
         }
       }
+      #atmo {
+        position: absolute;
+        top: calc(max(5%, env(safe-area-inset-top)) + 48px);
+        right: max(4%, env(safe-area-inset-right));
+        width: min(306px, 92vw);
+        padding: 12px 14px;
+        border: 1px solid var(--fine);
+        border-top: 2px solid #d8b574;
+        border-radius: 6px;
+        background: #08171ae8;
+        backdrop-filter: blur(16px);
+        box-shadow: 0 14px 40px #0007;
+        pointer-events: auto;
+        z-index: 6;
+      }
+      .atmo-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
+      }
+      .atmo-row + .atmo-row {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #edeee31f;
+      }
+      .atmo-label {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        color: #d9cfa8;
+        min-width: 34px;
+      }
+      #atmo button {
+        font-size: 12px;
+        padding: 5px 9px;
+        letter-spacing: 0.06em;
+        background: #0d1d21b8;
+      }
+      #atmo button[aria-pressed="true"] {
+        background: #f5eacd2c;
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      @media (max-width: 680px) {
+        #atmo {
+          top: auto;
+          bottom: calc(18% + env(safe-area-inset-bottom));
+          right: 50%;
+          transform: translateX(50%);
+        }
+      }
+      @media (max-height: 490px) {
+        #atmo {
+          top: 46px;
+          bottom: auto;
+          right: 2%;
+          transform: none;
+          padding: 8px 10px;
+        }
+        #atmo button {
+          padding: 4px 7px;
+          font-size: 11px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -885,11 +949,33 @@
           <svg viewBox="0 0 24 24">
             <path d="M8 2h8v6l-2 3v10h-4V11L8 8ZM8 6h8m-5 7h2" /></svg
           ><span>手电</span></button
+        ><button id="climate" aria-label="天色" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 14.5A7.5 7.5 0 0 1 9.5 4a7.5 7.5 0 1 0 10.5 10.5Z" /></svg
+          ><span>天色</span></button
         ><button id="pause" aria-label="暂停">
           <svg viewBox="0 0 24 24">
             <path d="M8 5v14M16 5v14" stroke-width="3" /></svg
           ><span>暂停</span>
         </button>
+      </div>
+      <div id="atmo" hidden>
+        <div class="atmo-row">
+          <span class="atmo-label">天色</span>
+          <button data-time="auto">随剧情</button>
+          <button data-time="0">傍晚</button>
+          <button data-time="1">黄昏</button>
+          <button data-time="2">入夜</button>
+          <button data-time="3">深夜</button>
+        </div>
+        <div class="atmo-row">
+          <span class="atmo-label">雨势</span>
+          <button data-weather="auto">随剧情</button>
+          <button data-weather="0">小雨</button>
+          <button data-weather="1">中雨</button>
+          <button data-weather="2">暴雨</button>
+          <button id="strike" type="button">闪电</button>
+        </div>
       </div>
       <button id="detour" hidden></button>
       <nav id="nav" aria-label="地点"></nav>
@@ -910,7 +996,7 @@
         <button id="resume" hidden>继续</button>
       </div>
       <div id="foot">
-        <span>耳机体验更佳　·　含短暂闪光</span><span>V 0.9</span>
+        <span>耳机体验更佳　·　含短暂闪光</span><span>V 1.0</span>
       </div>
     </section>
     <section id="film" hidden>

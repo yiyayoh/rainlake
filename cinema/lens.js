@@ -36,22 +36,36 @@ const scenes = {
     portraitFocus: [0.398, 0.55],
     light: [0.355, 0.7],
     pond: [0.725, 0.48, 0.79, 0.65],
+    indoor: true,
+    wetZones: [[0.68, 0.5, 0.82, 0.72, "ground"]],
   },
   cabin: {
     focus: [0.5, 0.5],
     portraitFocus: [0.6, 0.48],
     farLight: [0.9, 0.47],
+    indoor: true,
+    cabinGlow: [0.46, 0.82],
+    wetZones: [[0.14, 0.34, 0.86, 0.62, "glass"]],
   },
   trail: {
     focus: [0.5, 0.5],
     portraitFocus: [0.36, 0.54],
     mist: [0.21, 0.28, 0.82, 0.55],
+    lakeside: true,
+    skyBand: [0.0, 0.34],
+    wetZones: [[0.2, 0.62, 0.84, 0.96, "ground"]],
   },
   shallow: {
     focus: [0.5, 0.5],
     portraitFocus: [0.42, 0.48],
     pond: [0.81, 0.46, 0.99, 0.91],
     farLight: [0.654, 0.397],
+    lakeside: true,
+    skyBand: [0.0, 0.3],
+    wetZones: [
+      [0.45, 0.62, 0.98, 0.96, "ground"],
+      [0.12, 0.68, 0.55, 0.95, "fabric"],
+    ],
   },
   tea: {
     focus: [0.5, 0.5],
@@ -59,6 +73,12 @@ const scenes = {
     light: [0.875, 0.59],
     steam: [0.53, 0.806],
     shelter: 0.7,
+    skyBand: [0.0, 0.36],
+    drips: [
+      [1260, 140, 3.8],
+      [1480, 165, 4.9],
+    ],
+    wetZones: [[0.72, 0.56, 0.98, 0.92, "ground"]],
   },
   home: {
     focus: [0.34, 0.5],
@@ -69,6 +89,16 @@ const scenes = {
     pondLeft: [0.365, 0.37, 0.455, 0.45],
     mist: [0.38, 0.27, 0.99, 0.43],
     shelter: 0.44,
+    skyBand: [0.0, 0.34],
+    drips: [
+      [755, 196, 4.2],
+      [845, 212, 5.4],
+      [920, 224, 3.6],
+    ],
+    wetZones: [
+      [0.48, 0.66, 0.96, 0.95, "ground"],
+      [0.08, 0.36, 0.38, 0.62, "fabric"],
+    ],
   },
   tent: {
     focus: [0.52, 0.54],
@@ -77,6 +107,15 @@ const scenes = {
     pond: [0.84, 0.25, 0.99, 0.38],
     mist: [0.68, 0.14, 0.99, 0.33],
     shelter: 0.65,
+    skyBand: [0.0, 0.28],
+    drips: [
+      [1090, 210, 4.1],
+      [1220, 235, 5.3],
+    ],
+    wetZones: [
+      [0.08, 0.62, 0.92, 0.95, "ground"],
+      [0.14, 0.24, 0.66, 0.58, "fabric"],
+    ],
   },
   dock: {
     focus: [0.5, 0.5],
@@ -86,17 +125,29 @@ const scenes = {
     pond: [0.76, 0.52, 0.99, 0.95],
     pondLeft: [0.08, 0.51, 0.18, 0.79],
     mist: [0.15, 0.25, 0.95, 0.46],
+    lakeside: true,
+    skyBand: [0.0, 0.36],
+    wetZones: [[0.18, 0.56, 0.76, 0.96, "wood"]],
   },
   shore: {
     focus: [0.61, 0.47],
     portraitFocus: [0.55, 0.49],
     mist: [0.1, 0.08, 0.9, 0.26],
+    lakeside: true,
+    skyBand: [0.0, 0.24],
+    wetZones: [
+      [0.06, 0.62, 0.94, 0.96, "ground"],
+      [0.44, 0.42, 0.72, 0.72, "fabric"],
+    ],
   },
   bank: {
     focus: [0.71, 0.52],
     portraitFocus: [0.7, 0.54],
     pond: [0.26, 0.48, 0.66, 0.68],
     mist: [0.24, 0.2, 0.95, 0.42],
+    lakeside: true,
+    skyBand: [0.0, 0.32],
+    wetZones: [[0.1, 0.66, 0.92, 0.96, "ground"]],
   },
   pilot: {
     focus: [0.38, 0.42],
@@ -104,6 +155,9 @@ const scenes = {
     light: [0.635, 0.83],
     pond: [0.84, 0.42, 0.99, 0.95],
     mist: [0.44, 0.14, 0.96, 0.36],
+    lakeside: true,
+    skyBand: [0.0, 0.28],
+    wetZones: [[0.14, 0.66, 0.88, 0.96, "ground"]],
   },
   supper: {
     focus: [0.46, 0.53],
@@ -113,11 +167,26 @@ const scenes = {
     pond: [0.87, 0.61, 0.99, 0.95],
     mist: [0.62, 0.18, 0.99, 0.42],
     shelter: 0.59,
+    skyBand: [0.0, 0.32],
+    drips: [
+      [990, 178, 3.7],
+      [1110, 198, 4.9],
+    ],
+    wetZones: [
+      [0.52, 0.68, 0.96, 0.96, "ground"],
+      [0.06, 0.35, 0.34, 0.64, "fabric"],
+    ],
   },
   car: {
     focus: [0.605, 0.59],
     portraitFocus: [0.58, 0.58],
     light: [0.64, 0.57],
+    roadGlow: [0.1, 0.58, 420],
+    skyBand: [0.0, 0.34],
+    wetZones: [
+      [0.04, 0.66, 0.92, 0.96, "ground"],
+      [0.5, 0.42, 0.96, 0.72, "metal"],
+    ],
   },
   aerial: { focus: [0.5, 0.5], portraitFocus: [0.5, 0.5] },
 };
@@ -184,17 +253,69 @@ export class Camera {
     this.zoom = 1;
     this.beam = [0.5, 0.5];
     this.fade = 0;
-    this.rain = Array.from({ length: 460 }, () => [
+    this.phase = 0;
+    this.storm = 0;
+    this.wetness = 0.32;
+    this.gust = 0;
+    this.flash = 0;
+    this.flashSeq = null;
+    this.nextLightning = 0;
+    this.onThunder = null;
+    this.rain = Array.from({ length: 640 }, () => [
       Math.random(),
       Math.random(),
       Math.random(),
     ]);
-    this.nearRain = Array.from({ length: 72 }, () => [
+    this.nearRain = Array.from({ length: 128 }, () => [
       Math.random(),
       Math.random(),
       Math.random(),
     ]);
     this.resize();
+  }
+  triggerLightning(strength = 0.85, t = performance.now() / 1000) {
+    const s = clamp(strength, 0.35, 1);
+    this.flashSeq = { start: t, strength: s };
+    if (this.onThunder) {
+      const delay = 1.15 + (1 - s) * 1.4 + Math.random() * 0.9;
+      this.onThunder(delay, s);
+    }
+  }
+  updateLightning(t, drone) {
+    if (drone) {
+      this.flash = 0;
+      return;
+    }
+    if (this.storm > 0.72) {
+      if (!this.nextLightning)
+        this.nextLightning = t + (this.storm > 1.45 ? 9 : 18) + Math.random() * 10;
+      else if (t >= this.nextLightning) {
+        const s =
+          this.storm > 1.45
+            ? 0.68 + Math.random() * 0.32
+            : 0.42 + Math.random() * 0.28;
+        this.triggerLightning(s, t);
+        this.nextLightning =
+          t + (this.storm > 1.45 ? 14 + Math.random() * 14 : 26 + Math.random() * 18);
+      }
+    } else {
+      this.nextLightning = 0;
+    }
+    if (!this.flashSeq) {
+      this.flash = 0;
+      return;
+    }
+    const age = t - this.flashSeq.start;
+    if (age < 0 || age > 0.52) {
+      this.flash = 0;
+      this.flashSeq = null;
+      return;
+    }
+    // Natural double-pulse sheet lightning envelope (non-strobing, soft decay)
+    const p1 = Math.exp(-((age - 0.045) ** 2) / 0.0014);
+    const p2 = 0.72 * Math.exp(-((age - 0.165) ** 2) / 0.0045);
+    const tail = 0.34 * Math.exp(-Math.max(0, age - 0.17) * 8.5);
+    this.flash = clamp((Math.max(p1, p2) + tail) * this.flashSeq.strength, 0, 1);
   }
   resize() {
     const scale = Math.min(
@@ -338,14 +459,22 @@ export class Camera {
         g.clip("evenodd");
       }
     }
-    g.fillStyle = "#cfdde21c";
+    const mistAlpha = Math.round(24 + this.wetness * 20)
+      .toString(16)
+      .padStart(2, "0");
+    g.fillStyle = "#cfdde2" + mistAlpha;
     g.fillRect(0, 0, 1672, 700);
-    for (const [u, v, r] of this.rain.slice(0, 44)) {
-      const phase = (v + t * (0.052 + 0.055 * r)) % 1,
-        x = 1672 * u + 4 * Math.sin(phase * 21 + v),
+    const dropCount = Math.round(38 + this.storm * 34);
+    const speedScale = 1 + this.storm * 0.55;
+    for (const [u, v, r] of this.rain.slice(0, dropCount)) {
+      const phase = (v + t * (0.052 + 0.055 * r) * speedScale) % 1,
+        x =
+          1672 * u +
+          (4 + this.gust * 8) * Math.sin(phase * 21 + v) -
+          phase * this.gust * 26,
         y = phase * 680;
       g.strokeStyle = "#cbe1e659";
-      g.lineWidth = 1 + r;
+      g.lineWidth = 1 + r * (1 + this.storm * 0.25);
       g.beginPath();
       g.moveTo(x, y);
       g.quadraticCurveTo(x + 3, y - 19, x - 2, y - 60 * r);
@@ -359,33 +488,14 @@ export class Camera {
     }
     g.restore();
   }
-  drawDock(g, t) {
-    g.save();
-    g.globalCompositeOperation = "screen";
-    // Reflected light is broken by the joints of the wet boards.
-    for (let i = 0; i < 58; i++) {
-      const v = i / 58,
-        x = 931 + 2 * Math.sin(i * 37 + t),
-        y = 496 + v * 246;
-      const l = (4 + v * 18) * (1 + 0.5 * Math.sin(i * 11.5 + t * 1.8));
-      g.globalAlpha =
-        (0.13 + 0.09 * Math.sin(t * 7.8) + 0.05 * Math.cos(t * 13.7 + i)) *
-        (1 - v * 0.76);
-      g.fillStyle = "#ffa650";
-      g.fillRect(x - l, y, 2 * l, 1.6);
-    }
-    g.globalAlpha = 1;
-    for (const [x, y, period] of [
-      [337, 162, 3.9],
-      [512, 205, 5.8],
-      [193, 282, 4.5],
-      [427, 151, 6.2],
-      [560, 193, 3.3],
-    ]) {
-      const k = (t + x * 0.021) % period;
-      const top = y + Math.max(0, k - 0.8) ** 2 * 1130;
+  drawDrips(g, t, points) {
+    const rate = 1 + this.storm * 0.78;
+    for (const [x, y, period] of points) {
+      const p = period / rate;
+      const k = (t + x * 0.021) % p;
+      const top = y + Math.max(0, k - 0.55) ** 2 * 1130;
       if (top > 940) continue;
-      const len = k < 0.8 ? 3 + k * 4 : 7 + (k - 0.8) * 31;
+      const len = k < 0.55 ? 3 + k * 5 : 7 + (k - 0.55) * 32;
       g.fillStyle = "#c4e2e97a";
       g.beginPath();
       g.ellipse(x, top, 1.45, len / 2, 0, 0, Math.PI * 2);
@@ -393,6 +503,37 @@ export class Camera {
       g.fillStyle = "#ffffffae";
       g.fillRect(x - 1, top + len / 2 - 1, 1.8, 1.5);
     }
+  }
+  drawDock(g, t) {
+    g.save();
+    g.globalCompositeOperation = "screen";
+    const nightBoost = 1 + this.phase * 0.36;
+    const wetBoost = 0.8 + this.wetness * 0.45;
+    // Reflected light is broken by the joints of the wet boards.
+    for (let i = 0; i < 58; i++) {
+      const v = i / 58,
+        x = 931 + (2 + this.gust * 2.5) * Math.sin(i * 37 + t * (1 + this.storm * 0.4)),
+        y = 496 + v * 246;
+      const l = (4 + v * 18) * (1 + 0.5 * Math.sin(i * 11.5 + t * 1.8));
+      g.globalAlpha = clamp(
+        (0.13 + 0.09 * Math.sin(t * 7.8) + 0.05 * Math.cos(t * 13.7 + i)) *
+          (1 - v * 0.76) *
+          nightBoost *
+          wetBoost,
+        0,
+        0.72,
+      );
+      g.fillStyle = "#ffa650";
+      g.fillRect(x - l, y, 2 * l, 1.6);
+    }
+    g.globalAlpha = 1;
+    this.drawDrips(g, t, [
+      [337, 162, 3.9],
+      [512, 205, 5.8],
+      [193, 282, 4.5],
+      [427, 151, 6.2],
+      [560, 193, 3.3],
+    ]);
     this.splashes = this.splashes.filter((s) => t - s.start < 1.8);
     for (const { x, y, start } of this.splashes) {
       for (let n = 0; n < 4; n++) {
@@ -410,73 +551,387 @@ export class Camera {
   }
   drawRipples(g, t, rect, count, offset) {
     const [a, b, c, d] = rect;
-    for (let j = 0; j < count; j++) {
+    const total = Math.round(count * (0.85 + this.storm * 0.58));
+    const spd = 1 + this.storm * 0.42;
+    const lightTint = this.flash > 0.08 ? "226,244,255," : "206,234,240,";
+    for (let j = 0; j < total; j++) {
       const [u, v, r] = this.rain[(j + offset) % this.rain.length],
-        s = (t * (0.68 + r * 0.92) + j * 0.37) % 1;
+        s = (t * (0.68 + r * 0.92) * spd + j * 0.37) % 1;
       const cx = 1672 * (a + u * (c - a)),
         cy = 940 * (b + v * (d - b)),
-        rx = s * (5.5 + v * 21),
-        ry = s * (0.85 + v * 3.8),
-        alpha = 0.27 * (1 - s) * Math.min(1, s * 5);
+        rx = s * (5.5 + v * 21) * (1 + this.storm * 0.18),
+        ry = s * (0.85 + v * 3.8) * (1 + this.storm * 0.18),
+        alpha =
+          (0.24 + this.storm * 0.08 + this.flash * 0.24) *
+          (1 - s) *
+          Math.min(1, s * 5);
       g.beginPath();
       g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      g.strokeStyle = "rgba(206,234,240," + alpha.toFixed(3) + ")";
-      g.lineWidth = 0.85;
+      g.strokeStyle = "rgba(" + lightTint + alpha.toFixed(3) + ")";
+      g.lineWidth = 0.85 + this.storm * 0.2;
       g.stroke();
       if (s > 0.28 && s < 0.82) {
         g.beginPath();
         g.ellipse(cx, cy, rx * 0.54, ry * 0.54, 0, 0, Math.PI * 2);
-        g.strokeStyle = "rgba(218,240,245," + (alpha * 0.45).toFixed(3) + ")";
+        g.strokeStyle =
+          "rgba(218,240,245," + (alpha * 0.45).toFixed(3) + ")";
         g.stroke();
       }
     }
   }
+  drawWetness(g, t, sc) {
+    if (!sc.wetZones || this.wetness < 0.18) return;
+    const wet = clamp((this.wetness - 0.18) / 0.82, 0, 1);
+    const hasWarm = Boolean(sc.light || sc.farLight);
+    const nightDim = 1 - clamp(this.phase / 3.8, 0, 0.68);
+    g.save();
+    g.globalCompositeOperation = "screen";
+    for (const [x1, y1, x2, y2, kind] of sc.wetZones) {
+      const rx = x1 * 1672,
+        ry = y1 * 940,
+        rw = (x2 - x1) * 1672,
+        rh = (y2 - y1) * 940;
+      const cx = rx + rw * 0.5,
+        cy = ry + rh * 0.5;
+      if (kind === "ground" || kind === "wood" || kind === "metal") {
+        // Soft radial damp sheen (zero hard edges)
+        const rad = Math.max(rw, rh) * 0.5;
+        const a =
+          (kind === "wood" ? 0.055 : 0.036) *
+          wet *
+          (nightDim + this.flash * 0.85);
+        if (a > 0.004) {
+          g.save();
+          g.translate(cx, cy);
+          g.scale(rw / (2 * rad), rh / (2 * rad));
+          const grad = g.createRadialGradient(0, 0, 0, 0, 0, rad);
+          grad.addColorStop(
+            0,
+            hasWarm && this.phase > 1.2
+              ? "rgba(255,200,132," + a.toFixed(3) + ")"
+              : "rgba(182,218,232," + a.toFixed(3) + ")",
+          );
+          grad.addColorStop(0.55, "rgba(164,204,220," + (a * 0.35).toFixed(3) + ")");
+          grad.addColorStop(1, "rgba(164,204,220,0)");
+          g.fillStyle = grad;
+          g.beginPath();
+          g.arc(0, 0, rad, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+
+        // Wet-surface rain micro-splashes during moderate & heavy rain
+        if (this.storm > 0.45 && !sc.indoor) {
+          const splashN = Math.round((kind === "wood" ? 16 : 12) * this.storm);
+          for (let i = 0; i < splashN; i++) {
+            const [u, v, r] = this.rain[(i * 7 + 41) % this.rain.length];
+            const s = (t * (1.65 + r * 1.4) + i * 0.29) % 1;
+            if (s > 0.42) continue;
+            const p = s / 0.42;
+            const sx = rx + u * rw;
+            const sy = ry + v * rh;
+            const lift = Math.sin(p * Math.PI) * (4.5 + r * 5.5);
+            const alpha =
+              (0.18 + this.flash * 0.32) * (1 - p) * wet * (0.45 + 0.55 * nightDim);
+            g.strokeStyle = "rgba(210,236,246," + alpha.toFixed(3) + ")";
+            g.lineWidth = 0.9;
+            g.beginPath();
+            g.moveTo(sx - 2.2 * p, sy);
+            g.lineTo(sx - 4.5 * p, sy - lift);
+            g.moveTo(sx + 2.2 * p, sy);
+            g.lineTo(sx + 4.5 * p, sy - lift);
+            g.stroke();
+          }
+        }
+      } else if (kind === "fabric") {
+        // Subtle damp specular highlight on wet tent canvas / raincoats
+        const rad = Math.min(rw, rh) * 0.48;
+        const a = (0.032 * nightDim + this.flash * 0.12) * wet;
+        if (a > 0.004) {
+          const rim = g.createRadialGradient(cx, cy - rh * 0.1, 4, cx, cy, rad);
+          rim.addColorStop(0, "rgba(196,226,238," + a.toFixed(3) + ")");
+          rim.addColorStop(1, "rgba(196,226,238,0)");
+          g.fillStyle = rim;
+          g.beginPath();
+          g.arc(cx, cy, rad, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+    }
+    g.restore();
+  }
   drawLanternGlow(g, t, pos, radius, intensity = 1) {
     const x = pos[0] * 1672,
       y = pos[1] * 940;
+    const nightScale = 1 + this.phase * 0.46;
+    const gustShake = 1 + this.gust * 0.35;
     const flicker =
-      0.21 + 0.042 * Math.sin(t * 7.8) + 0.028 * Math.cos(t * 13.7);
+      0.21 +
+      (0.042 * Math.sin(t * 7.8) + 0.028 * Math.cos(t * 13.7)) * gustShake;
+    const r = radius * (1 + this.phase * 0.38);
+    g.save();
     g.globalCompositeOperation = "screen";
-    const glow = g.createRadialGradient(x, y, 0, x, y, radius);
-    glow.addColorStop(
-      0,
-      "rgba(255,186,92," + (flicker * intensity).toFixed(3) + ")",
-    );
-    glow.addColorStop(
-      0.42,
-      "rgba(255,156,64," + (flicker * 0.42 * intensity).toFixed(3) + ")",
-    );
+    // Wide warm camp spill at dusk/night
+    if (this.phase > 0.35) {
+      const spillR = r * 2.15;
+      const spill = g.createRadialGradient(x, y, 0, x, y, spillR);
+      const sa = clamp(0.16 * (this.phase / 3) * intensity, 0, 0.28);
+      spill.addColorStop(0, "rgba(255,172,78," + sa.toFixed(3) + ")");
+      spill.addColorStop(0.5, "rgba(232,128,44," + (sa * 0.38).toFixed(3) + ")");
+      spill.addColorStop(1, "rgba(232,128,44,0)");
+      g.fillStyle = spill;
+      g.fillRect(x - spillR, y - spillR, spillR * 2, spillR * 2);
+    }
+    const glow = g.createRadialGradient(x, y, 0, x, y, r);
+    const coreA = clamp(flicker * intensity * nightScale, 0, 0.64);
+    glow.addColorStop(0, "rgba(255,212,132," + coreA.toFixed(3) + ")");
+    glow.addColorStop(0.36, "rgba(255,168,72," + (coreA * 0.56).toFixed(3) + ")");
     glow.addColorStop(1, "#ffb45500");
     g.fillStyle = glow;
-    g.fillRect(x - radius - 1, y - radius - 1, radius * 2 + 2, radius * 2 + 2);
+    g.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2);
+    g.restore();
   }
-  draw(t, lit, dusk, drone) {
+  drawHeadlights(g, t, sc) {
+    const power = clamp(0.14 + this.phase * 0.22, 0.12, 0.78);
+    if (sc.roadGlow && this.phase > 0.25) {
+      g.save();
+      g.globalCompositeOperation = "screen";
+      const [gx, gy, rad] = sc.roadGlow;
+      const cx = gx * 1672,
+        cy = gy * 940;
+      const r = rad * (1 + this.phase * 0.22);
+      const wash = g.createRadialGradient(cx, cy, 12, cx, cy, r);
+      wash.addColorStop(0, "rgba(255,244,214," + (0.24 * power).toFixed(3) + ")");
+      wash.addColorStop(0.48, "rgba(214,232,238," + (0.1 * power).toFixed(3) + ")");
+      wash.addColorStop(1, "rgba(180,210,224,0)");
+      g.fillStyle = wash;
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+    if (sc.cabinGlow && this.phase > 0.4) {
+      g.save();
+      g.globalCompositeOperation = "screen";
+      const [gx, gy] = sc.cabinGlow;
+      const cx = gx * 1672,
+        cy = gy * 940,
+        r = 310 + this.phase * 60;
+      const dash = g.createRadialGradient(cx, cy, 8, cx, cy, r);
+      const da = clamp(0.16 * (this.phase / 3), 0, 0.18);
+      dash.addColorStop(0, "rgba(255,190,118," + da.toFixed(3) + ")");
+      dash.addColorStop(1, "rgba(255,170,90,0)");
+      g.fillStyle = dash;
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill();
+      // Soft exterior headlight wash visible through windshield
+      const wash = g.createRadialGradient(780, 450, 20, 780, 450, 520);
+      wash.addColorStop(0, "rgba(212,232,238," + (0.09 * power).toFixed(3) + ")");
+      wash.addColorStop(1, "rgba(180,210,224,0)");
+      g.fillStyle = wash;
+      g.beginPath();
+      g.arc(780, 450, 520, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  }
+  drawGrade(g, w, h, sc) {
+    const p = this.phase;
+    const stormDark = this.storm * (sc.indoor ? 0.035 : 0.075);
+    const flashLift = this.flash * (sc.indoor ? 0.16 : 0.48);
+    const duskPeak = clamp(1 - Math.abs(p - 1), 0, 1);
+    const night = clamp((p - 0.6) / 1.4, 0, 1);
+    const deep = clamp((p - 1.8) / 1.2, 0, 1);
+
+    // 1. Multiply shadow crush for authentic, crisp cinema night tones (preserves detail)
+    const multA = clamp(
+      (night * (sc.indoor ? 0.26 : 0.54) +
+        deep * (sc.indoor ? 0.12 : 0.24) +
+        stormDark) *
+        (1 - flashLift * 0.72),
+      0,
+      0.82,
+    );
+    if (multA > 0.005) {
+      g.save();
+      g.globalCompositeOperation = "multiply";
+      const mg = g.createLinearGradient(0, 0, 0, h);
+      mg.addColorStop(0, "rgba(16,38,72," + clamp(multA * 1.12, 0, 0.88).toFixed(3) + ")");
+      mg.addColorStop(
+        0.55,
+        "rgba(14,34,58," + clamp(multA * 0.94, 0, 0.82).toFixed(3) + ")",
+      );
+      mg.addColorStop(
+        1,
+        "rgba(10,24,40," +
+          clamp(multA * (sc.indoor ? 0.68 : 0.98), 0, 0.84).toFixed(3) +
+          ")",
+      );
+      g.fillStyle = mg;
+      g.fillRect(0, 0, w, h);
+      g.restore();
+    }
+
+    // 2. Restrained deep ink-blue atmospheric veil (keeps contrast crisp, never milky)
+    const veilA = clamp(
+      (p * (sc.indoor ? 0.055 : 0.105) + deep * (sc.indoor ? 0.035 : 0.08) + stormDark * 0.3) *
+        (1 - flashLift * 0.65),
+      0,
+      0.42,
+    );
+    if (veilA > 0.005) {
+      const vg = g.createLinearGradient(0, 0, 0, h);
+      vg.addColorStop(0, "rgba(4,14,34," + clamp(veilA * 1.15, 0, 0.48).toFixed(3) + ")");
+      vg.addColorStop(1, "rgba(1,9,18," + clamp(veilA * (sc.indoor ? 0.5 : 0.88), 0, 0.38).toFixed(3) + ")");
+      g.fillStyle = vg;
+      g.fillRect(0, 0, w, h);
+    }
+
+    // 3. Warm amber-copper horizon glow peaking at 黄昏 (phase ~ 1)
+    if (duskPeak > 0.02 && !sc.indoor && sc.skyBand) {
+      g.save();
+      g.globalCompositeOperation = "screen";
+      const yTop = sc.skyBand[0] * h;
+      const yBot = (sc.skyBand[1] + 0.18) * h;
+      const dg = g.createLinearGradient(0, yTop, 0, yBot);
+      const da = duskPeak * (0.2 - this.storm * 0.045);
+      dg.addColorStop(0, "rgba(196,104,68,0)");
+      dg.addColorStop(0.55, "rgba(232,138,76," + clamp(da, 0, 0.22).toFixed(3) + ")");
+      dg.addColorStop(1, "rgba(218,124,66,0)");
+      g.fillStyle = dg;
+      g.fillRect(0, yTop, w, yBot - yTop);
+      g.restore();
+    }
+
+    // 4. Deep-night lakeside isolation vignette (creeping unease even when nothing happens)
+    if (night > 0.05) {
+      const vigStrength =
+        (night * 0.24 + deep * (sc.lakeside ? 0.36 : 0.22)) *
+        (sc.indoor ? 0.42 : 1) *
+        (1 - flashLift * 0.6);
+      if (vigStrength > 0.01) {
+        const rg = g.createRadialGradient(
+          w * 0.5,
+          h * 0.48,
+          Math.min(w, h) * (sc.lakeside ? 0.24 : 0.3),
+          w * 0.5,
+          h * 0.5,
+          Math.max(w, h) * 0.78,
+        );
+        rg.addColorStop(0, "rgba(0,6,14,0)");
+        rg.addColorStop(1, "rgba(1,6,14," + clamp(vigStrength, 0, 0.72).toFixed(3) + ")");
+        g.fillStyle = rg;
+        g.fillRect(0, 0, w, h);
+      }
+    }
+  }
+  drawLightning(g, w, h, sc) {
+    if (this.flash <= 0.01) return;
+    g.save();
+    g.globalCompositeOperation = "screen";
+    const strength = this.flash * (sc.indoor ? 0.26 : 0.68);
+    const lg = g.createLinearGradient(0, 0, 0, h);
+    lg.addColorStop(0, "rgba(212,234,255," + clamp(strength, 0, 0.72).toFixed(3) + ")");
+    lg.addColorStop(
+      0.45,
+      "rgba(182,216,246," + clamp(strength * 0.52, 0, 0.42).toFixed(3) + ")",
+    );
+    lg.addColorStop(1, "rgba(150,192,226," + clamp(strength * 0.16, 0, 0.18).toFixed(3) + ")");
+    g.fillStyle = lg;
+    g.fillRect(0, 0, w, h);
+    g.restore();
+  }
+  drawFlashlight(g, w, h, im) {
+    const [u, v] = this.beam;
+    const bx = u * w,
+      by = v * h;
+    const rad = Math.min(w, h) * (0.36 + 0.09 * (1 - clamp(this.phase / 3, 0, 1)));
+
+    // 1. Reveal crisp underlying scene photo inside the soft flashlight cone at night
+    if (im?.naturalWidth && this.phase > 0.35) {
+      const size = Math.ceil(rad * 2);
+      if (!this.beamBuf) this.beamBuf = document.createElement("canvas");
+      if (this.beamBuf.width !== size || this.beamBuf.height !== size) {
+        this.beamBuf.width = this.beamBuf.height = size;
+      }
+      const bg = this.beamBuf.getContext("2d");
+      bg.clearRect(0, 0, size, size);
+      bg.globalCompositeOperation = "source-over";
+      bg.drawImage(im, this.ox - (bx - rad), this.oy - (by - rad), this.iw, this.ih);
+      bg.globalCompositeOperation = "destination-in";
+      const mask = bg.createRadialGradient(rad, rad, 0, rad, rad, rad);
+      mask.addColorStop(0, "rgba(255,255,255,0.92)");
+      mask.addColorStop(0.42, "rgba(255,255,255,0.52)");
+      mask.addColorStop(0.78, "rgba(255,255,255,0.12)");
+      mask.addColorStop(1, "rgba(255,255,255,0)");
+      bg.fillStyle = mask;
+      bg.fillRect(0, 0, size, size);
+      bg.globalCompositeOperation = "source-over";
+      g.save();
+      g.globalAlpha = clamp(0.42 + (this.phase / 3) * 0.45, 0.35, 0.88);
+      g.drawImage(this.beamBuf, bx - rad, by - rad);
+      g.restore();
+    }
+
+    // 2. Subtle warm-white tungsten hotspot (no hard geometric wedge)
+    g.save();
+    g.globalCompositeOperation = "screen";
+    const hot = g.createRadialGradient(bx, by, 0, bx, by, rad * 0.95);
+    const hotA = clamp(0.18 + this.phase * 0.06, 0.16, 0.36);
+    hot.addColorStop(0, "rgba(255,244,202," + hotA.toFixed(3) + ")");
+    hot.addColorStop(0.4, "rgba(255,236,184," + (hotA * 0.36).toFixed(3) + ")");
+    hot.addColorStop(1, "rgba(255,236,184,0)");
+    g.fillStyle = hot;
+    g.beginPath();
+    g.arc(bx, by, rad * 0.95, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+
+    // 3. Peripheral darkness ring (adapts to night depth)
+    const outer = g.createRadialGradient(bx, by, rad * 0.45, bx, by, Math.max(w, h) * 0.78);
+    const edgeA = clamp(0.52 + this.phase * 0.08, 0.5, 0.76);
+    outer.addColorStop(0, "rgba(0,12,20,0)");
+    outer.addColorStop(0.45, "rgba(0,12,20," + (edgeA * 0.34).toFixed(3) + ")");
+    outer.addColorStop(1, "rgba(1,6,12," + edgeA.toFixed(3) + ")");
+    g.fillStyle = outer;
+    g.fillRect(0, 0, w, h);
+  }
+  draw(t, lit, dusk, drone, env = null) {
     const { g, w, h, iw, ih, ox, oy, key } = this,
       im = images[key];
     if (!im?.naturalWidth) return;
     g.drawImage(im, ox, oy, iw, ih);
-    const { light, farLight, steam, pond, pondLeft, mist, shelter } =
-      scenes[key];
+    const sc = scenes[key];
+    const { light, farLight, steam, pond, pondLeft, mist, shelter, drips } = sc;
     const dt = Math.max(0, Math.min(0.1, t - (this.gradeTime ?? t)));
     this.gradeTime = t;
-    this.twilight =
-      (this.twilight ?? 0) +
-      (dusk - (this.twilight ?? 0)) * (1 - Math.exp(-dt * 1.45));
-    dusk = this.twilight;
-    if (dusk > 0.001) {
-      const grade = g.createLinearGradient(0, 0, 0, h);
-      grade.addColorStop(0, "rgba(7,20,45," + dusk * 1.25 + ")");
-      grade.addColorStop(
-        1,
-        "rgba(0,11,23," + dusk * (key === "inside" ? 0.48 : 0.94) + ")",
-      );
-      g.fillStyle = grade;
-      g.fillRect(0, 0, w, h);
-    }
+    const targetPhase = env ? env.phase : clamp(dusk * 6.1, 0, 3);
+    const targetStorm = env ? env.storm : 0;
+    const targetWet = clamp(0.28 + targetStorm * 0.36 + targetPhase * 0.04, 0.25, 1);
+    const k = 1 - Math.exp(-dt * 1.65);
+    this.phase += (targetPhase - this.phase) * k;
+    this.storm += (targetStorm - this.storm) * k;
+    this.wetness += (targetWet - this.wetness) * (1 - Math.exp(-dt * 0.65));
+    this.twilight = this.phase / 6;
+    this.gust = clamp(
+      (0.48 +
+        0.34 * Math.sin(t * 0.41) * Math.cos(t * 0.19 + 1.1) +
+        0.18 * Math.sin(t * 1.13 + 0.4)) *
+        (0.16 + 0.42 * this.storm),
+      0,
+      1,
+    );
+    this.updateLightning(t, drone);
+
     if (drone) {
+      if (this.phase > 0.02) this.drawGrade(g, w, h, sc);
       below(g, this.lakeTime, drone, this);
       this.sonar(t, drone);
     } else {
+      // Base atmospheric day-night grading first so world lights carve out darkness
+      this.drawGrade(g, w, h, sc);
+
       g.save();
       g.translate(ox, oy);
       g.scale(iw / 1672, ih / 940);
@@ -504,15 +959,19 @@ export class Camera {
       if (mist) {
         const [mx1, my1, mx2, my2] = mist;
         g.globalCompositeOperation = "screen";
+        const mistSpeed = 0.018 + this.gust * 0.032;
+        const mistAlpha =
+          (0.036 + this.storm * 0.018 + this.flash * 0.05) *
+          (1 - clamp(this.phase / 5.2, 0, 0.45));
         for (let j = 0; j < 7; j++) {
-          const p = (t * 0.018 + j * 0.147) % 1;
+          const p = (t * mistSpeed + j * 0.147) % 1;
           const cx = 1672 * (mx1 + p * (mx2 - mx1));
           const cy =
             940 * (my1 + ((j * 0.37) % 1) * (my2 - my1)) +
             Math.sin(t * 0.35 + j * 1.9) * 14;
           const rw = 210 + (j % 3) * 75;
           const rh = 44 + (j % 2) * 18;
-          g.globalAlpha = 0.036 * Math.sin(p * Math.PI);
+          g.globalAlpha = mistAlpha * Math.sin(p * Math.PI);
           g.drawImage(this.spot, cx - rw, cy - rh, rw * 2, rh * 2);
         }
         g.globalAlpha = 1;
@@ -522,8 +981,15 @@ export class Camera {
         if (this.disturbed) wake(g, this.lakeTime);
         this.drawDock(g, t);
       }
+      if (drips) {
+        g.save();
+        g.globalCompositeOperation = "screen";
+        this.drawDrips(g, t, drips);
+        g.restore();
+      }
       if (pond) this.drawRipples(g, t, pond, key === "home" ? 23 : 72, 0);
       if (pondLeft) this.drawRipples(g, t, pondLeft, 28, 120);
+      this.drawWetness(g, t, sc);
       if (steam) {
         g.globalCompositeOperation = "screen";
         for (let j = 0; j < 22; j++) {
@@ -535,6 +1001,7 @@ export class Camera {
             steam[0] * 1672 +
               Math.sin(j * 43 + s * 4) * 47 +
               Math.sin(3 * s + t) * 23 -
+              this.gust * 28 * s -
               radius,
             steam[1] * 940 - 149 * s - radius,
             2 * radius,
@@ -543,6 +1010,7 @@ export class Camera {
         }
         g.globalAlpha = 1;
       }
+      this.drawHeadlights(g, t, sc);
       if (light) this.drawLanternGlow(g, t, light, 132, 1);
       if (farLight) this.drawLanternGlow(g, t, farLight, 54, 0.72);
       g.restore();
@@ -568,48 +1036,44 @@ export class Camera {
         if (key === "shore" && near && a > 0.17 && a < 0.88) return true;
         return shelter && a < shelter + (near ? 0.04 : 0);
       };
-      g.strokeStyle = "#dfecf425";
-      g.lineWidth = 0.8;
+      const farCount = Math.round(340 + this.storm * 150);
+      const nearCount = Math.round(52 + this.storm * 38);
+      const slantFar = 0.034 + this.gust * 0.095 + this.storm * 0.018;
+      const slantNear = 0.045 + this.gust * 0.13 + this.storm * 0.025;
+      const speedRain = 1 + this.storm * 0.46;
+      const farAlpha = clamp(0.14 + this.storm * 0.075 + this.flash * 0.24, 0.12, 0.52);
+      const nearAlpha = clamp(0.1 + this.storm * 0.07 + this.flash * 0.2, 0.09, 0.46);
+      g.strokeStyle = "rgba(223,236,244," + farAlpha.toFixed(3) + ")";
+      g.lineWidth = 0.8 + this.storm * 0.18;
       g.beginPath();
-      for (const [u, v, r] of this.rain) {
-        let y = (v + t * (0.52 + 0.58 * r)) % 1,
-          x = (u + 1 - y * 0.034) % 1;
+      for (let i = 0; i < farCount; i++) {
+        const [u, v, r] = this.rain[i];
+        let y = (v + t * (0.52 + 0.58 * r) * speedRain) % 1,
+          x = (u + 1 - y * slantFar) % 1;
         if (covered(x, y, false)) continue;
+        const len = h * (0.006 + 0.016 * r) * (1 + this.storm * 0.35);
         g.moveTo(w * x, h * y);
-        g.lineTo(w * x + 1.4, h * y - h * (0.006 + 0.016 * r));
+        g.lineTo(w * x + len * slantFar * 2.2 + 1.2, h * y - len);
       }
       g.stroke();
 
-      g.strokeStyle = "#e6f2f818";
-      g.lineWidth = 1.45;
+      g.strokeStyle = "rgba(230,242,248," + nearAlpha.toFixed(3) + ")";
+      g.lineWidth = 1.45 + this.storm * 0.25;
       g.beginPath();
-      for (const [u, v, r] of this.nearRain) {
-        let y = (v + t * (0.98 + 0.72 * r)) % 1,
-          x = (u + 1 - y * 0.045) % 1;
+      for (let i = 0; i < nearCount; i++) {
+        const [u, v, r] = this.nearRain[i];
+        let y = (v + t * (0.98 + 0.72 * r) * speedRain) % 1,
+          x = (u + 1 - y * slantNear) % 1;
         if (covered(x, y, true)) continue;
+        const len = h * (0.014 + 0.024 * r) * (1 + this.storm * 0.35);
         g.moveTo(w * x, h * y);
-        g.lineTo(w * x + 2.3, h * y - h * (0.014 + 0.024 * r));
+        g.lineTo(w * x + len * slantNear * 2.2 + 2.0, h * y - len);
       }
       g.stroke();
       g.restore();
 
-      if (lit) {
-        let [u, v] = this.beam;
-        const r = g.createRadialGradient(
-          u * w,
-          v * h,
-          0,
-          u * w,
-          v * h,
-          Math.min(w, h) * 0.47,
-        );
-        r.addColorStop(0, "#fff2bb52");
-        r.addColorStop(0.42, "#fffdcb17");
-        r.addColorStop(0.7, "#00121c50");
-        r.addColorStop(1, "#020912a8");
-        g.fillStyle = r;
-        g.fillRect(0, 0, w, h);
-      }
+      this.drawLightning(g, w, h, sc);
+      if (lit) this.drawFlashlight(g, w, h, im);
     }
     if (this.exposure) {
       g.save();
