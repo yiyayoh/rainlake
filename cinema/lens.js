@@ -1,3 +1,8 @@
+import inside from "./inside.png";
+import cabin from "./cabin.png";
+import trail from "./trail.png";
+import shallow from "./shallow.png";
+import tea from "./tea.png";
 import { below, wake } from "./water.js";
 import home from "./home.png";
 import shore from "./shore.png";
@@ -9,8 +14,52 @@ import pilot from "./pilot.png";
 import bank from "./bank.png";
 import supper from "./supper.png";
 
-const urls = { home, shore, dock, car, tent, aerial, pilot, bank, supper };
+const urls = {
+  inside,
+  cabin,
+  trail,
+  shallow,
+  tea,
+  home,
+  shore,
+  dock,
+  car,
+  tent,
+  aerial,
+  pilot,
+  bank,
+  supper,
+};
 const scenes = {
+  inside: {
+    focus: [0.5, 0.5],
+    portraitFocus: [0.398, 0.55],
+    light: [0.355, 0.7],
+    pond: [0.725, 0.48, 0.79, 0.65],
+  },
+  cabin: {
+    focus: [0.5, 0.5],
+    portraitFocus: [0.6, 0.48],
+    farLight: [0.9, 0.47],
+  },
+  trail: {
+    focus: [0.5, 0.5],
+    portraitFocus: [0.36, 0.54],
+    mist: [0.21, 0.28, 0.82, 0.55],
+  },
+  shallow: {
+    focus: [0.5, 0.5],
+    portraitFocus: [0.42, 0.48],
+    pond: [0.81, 0.46, 0.99, 0.91],
+    farLight: [0.654, 0.397],
+  },
+  tea: {
+    focus: [0.5, 0.5],
+    portraitFocus: [0.34, 0.47],
+    light: [0.875, 0.59],
+    steam: [0.53, 0.806],
+    shelter: 0.7,
+  },
   home: {
     focus: [0.34, 0.5],
     portraitFocus: [0.321, 0.49],
@@ -260,6 +309,56 @@ export class Camera {
     });
     if (this.splashes.length > 6) this.splashes.shift();
   }
+
+  wipe(x, y) {
+    if (y < 0.65)
+      this.clearSpot = [x * 1672, y * 940, performance.now() / 1000];
+  }
+  windshield(g, t) {
+    g.save();
+    g.beginPath();
+    g.moveTo(45, 30);
+    g.lineTo(920, 75);
+    g.lineTo(940, 242);
+    g.lineTo(1370, 250);
+    g.lineTo(1420, 115);
+    g.lineTo(1660, 110);
+    g.lineTo(1590, 640);
+    g.lineTo(135, 620);
+    g.closePath();
+    g.clip();
+    if (this.clearSpot) {
+      const [x, y, start] = this.clearSpot;
+      if (t - start > 9) this.clearSpot = null;
+      else {
+        g.beginPath();
+        g.rect(0, 0, 1672, 940);
+        g.moveTo(x + 180, y);
+        g.ellipse(x, y, 180, 102, -0.18, 0, Math.PI * 2);
+        g.clip("evenodd");
+      }
+    }
+    g.fillStyle = "#cfdde21c";
+    g.fillRect(0, 0, 1672, 700);
+    for (const [u, v, r] of this.rain.slice(0, 44)) {
+      const phase = (v + t * (0.052 + 0.055 * r)) % 1,
+        x = 1672 * u + 4 * Math.sin(phase * 21 + v),
+        y = phase * 680;
+      g.strokeStyle = "#cbe1e659";
+      g.lineWidth = 1 + r;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + 3, y - 19, x - 2, y - 60 * r);
+      g.stroke();
+      g.fillStyle = "#0b191d8a";
+      g.beginPath();
+      g.ellipse(x, y, 1.9 + r, 3 + 3 * r, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#f5ffffc4";
+      g.fillRect(x - 1, y + 1, 1.7, 2);
+    }
+    g.restore();
+  }
   drawDock(g, t) {
     g.save();
     g.globalCompositeOperation = "screen";
@@ -358,8 +457,20 @@ export class Camera {
     g.drawImage(im, ox, oy, iw, ih);
     const { light, farLight, steam, pond, pondLeft, mist, shelter } =
       scenes[key];
-    if (dusk) {
-      g.fillStyle = "rgba(1,14,27," + dusk + ")";
+    const dt = Math.max(0, Math.min(0.1, t - (this.gradeTime ?? t)));
+    this.gradeTime = t;
+    this.twilight =
+      (this.twilight ?? 0) +
+      (dusk - (this.twilight ?? 0)) * (1 - Math.exp(-dt * 1.45));
+    dusk = this.twilight;
+    if (dusk > 0.001) {
+      const grade = g.createLinearGradient(0, 0, 0, h);
+      grade.addColorStop(0, "rgba(7,20,45," + dusk * 1.25 + ")");
+      grade.addColorStop(
+        1,
+        "rgba(0,11,23," + dusk * (key === "inside" ? 0.48 : 0.94) + ")",
+      );
+      g.fillStyle = grade;
       g.fillRect(0, 0, w, h);
     }
     if (drone) {
@@ -369,6 +480,27 @@ export class Camera {
       g.save();
       g.translate(ox, oy);
       g.scale(iw / 1672, ih / 940);
+      if (key === "cabin") {
+        this.windshield(g, t);
+        if (this.doodle) {
+          g.save();
+          g.translate(885, 400);
+          g.rotate(-0.11);
+          const sketch = new Path2D(
+            this.doodle === "heart"
+              ? "M0 66 Q-107 -4 -59 -38 Q-28 -60 0 -24 Q31 -71 62 -39 Q105 -2 0 66"
+              : "M-105 40 L-45 -18 L-18 0 L29 -60 L100 40 M13 -39 l15 8 12 -12",
+          );
+          g.lineJoin = g.lineCap = "round";
+          g.strokeStyle = "#e4f2f354";
+          g.lineWidth = 12;
+          g.stroke(sketch);
+          g.strokeStyle = "#081b2463";
+          g.lineWidth = 9;
+          g.stroke(sketch);
+          g.restore();
+        }
+      }
       if (mist) {
         const [mx1, my1, mx2, my2] = mist;
         g.globalCompositeOperation = "screen";
@@ -419,7 +551,17 @@ export class Camera {
       const covered = (x, y, near) => {
         const a = (x * w - ox) / iw,
           b = (y * h - oy) / ih;
-        if (key === "car") return true;
+        if (key === "inside")
+          return (
+            b > 0.69 ||
+            a < 0.31 ||
+            a > 0.8 ||
+            b < 0.42 - 1.45 * (0.8 - a) ||
+            b < 0.4 - 1.4 * (a - 0.31)
+          );
+        if (key === "shallow" && a < 0.6) return true;
+        if (key === "tea" && b > 0.52) return true;
+        if (key === "car" || key === "cabin") return true;
         if (key === "home" && (b > 0.55 || (b < 0.23 && a < 0.55))) return true;
         if (key === "supper" && b > 0.64) return true;
         if (key === "tent" && b > 0.51) return true;

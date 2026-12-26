@@ -66,7 +66,101 @@ let pinch = null,
   moments = [],
   selected = 0,
   focusTimer;
-const describe = () => tasks[step][0] + "  ·  " + locations[place];
+const detours = {
+  home: ["tea", "坐下喝茶", "桌边", "接过茶杯"],
+  shore: ["shallow", "走到浅滩", "浅滩", "给小船取名"],
+  tent: ["inside", "进帐篷", "帐内", "整理背包"],
+  car: ["cabin", "坐进车里", "车内", "看窗外"],
+  dock: ["trail", "沿林径走", "林径", "捡一片叶子"],
+};
+let away = false,
+  outing = {};
+const corner = () => detours[place];
+const available = () =>
+  !flying() &&
+  step !== 7 &&
+  (!["home", "shore"].includes(place) || [0, 1].includes(step));
+function switchView() {
+  if (mode !== "play" || camera || !available()) return;
+  away = !away;
+  clearObserve();
+  align();
+  refresh();
+  save();
+}
+$("detour").onclick = switchView;
+function keepsake() {
+  const id = view.key;
+  const facts = {
+    inside: ["背包侧袋还有点空，给孩子们带点什么？", ["干毛巾", "保温杯"]],
+    shallow: ["姐姐托着船底，弟弟等你给它起个名字。", ["小雨号", "青山号"]],
+    tea: ["她把杯子往你这边推了推。“烫，慢一点。”", ["慢慢喝完", "留半杯暖手"]],
+    trail: ["两片叶子落在同一块青石上，挑一片夹进手记。", ["红枫叶", "银杏叶"]],
+    cabin: ["玻璃上起了薄雾。用手指画点什么？", ["一颗心", "一座山"]],
+  };
+  const [line, choices] = facts[id];
+  const options = choices.map((value) => [
+    value,
+    () => {
+      outing[id] = value;
+      const entry = {
+        key: "day-" + id,
+        label: describe(),
+        text: corner()[3] + " · " + value,
+      };
+      const i = moments.findIndex((m) => m.key === entry.key);
+      if (i < 0) moments.push(entry);
+      else moments[i] = entry;
+      play();
+      observe(
+        Object.keys(outing).length === 5
+          ? "今天的露营日记写好了，打开记录看看。"
+          : "已记下　·　" + value,
+      );
+    },
+  ]);
+  const extra =
+    id === "shallow" && outing.inside
+      ? outing.inside === "干毛巾"
+        ? "你拿出毛巾擦干孩子们的手。"
+        : "你倒了两小杯热水。"
+      : "";
+  dialog(corner()[2], extra + line, [...options, ["再看看", () => play()]]);
+}
+function diary() {
+  const box = $("diary"),
+    n = Object.keys(outing).length;
+  box.hidden = !n;
+  if (!n) return;
+  box.open = false;
+  const { inside, tea, trail, shallow, cabin } = outing;
+  box.firstElementChild.textContent = "今天的露营日记　" + n + " / 5";
+  box.lastElementChild.textContent =
+    n === 5
+      ? "十月初四，雨。\n我在包里塞了" +
+        inside +
+        "。孩子们的小船叫「" +
+        shallow +
+        "」，在岸边转了三个圈。" +
+        (tea === "慢慢喝完"
+          ? "我捧着搪瓷杯，把热茶慢慢喝完。"
+          : "我留了半杯热茶，捂了一路手。") +
+        "\n车窗上的" +
+        cabin +
+        "被雨水划花了。夹进这页的" +
+        trail +
+        "，等回家应该就干了。"
+      : Object.entries(detours)
+          .map(([place, [id, go, name]]) =>
+            outing[id]
+              ? name + "　·　" + outing[id]
+              : locations[place] + "　→　" + go,
+          )
+          .join("\n");
+}
+
+const describe = () =>
+  tasks[step][0] + "  ·  " + (away ? corner()[2] : locations[place]);
 function remember(key, text) {
   if (moments.some((m) => m.key === key)) {
     observe(text);
@@ -94,6 +188,17 @@ const tasks = [
 ];
 
 const observations = {
+  inside: [
+    [0.36, 0.7, 0.14, "灯罩烤得暖烘烘的。"],
+    [0.86, 0.8, 0.16, "背包的拉链上，挂着一滴水。"],
+  ],
+  cabin: [
+    [0.7, 0.19, 0.15, "后视镜里只映着一小片树梢。"],
+    [0.91, 0.47, 0.13, "隔着玻璃，营地的灯晕成了一团。"],
+  ],
+  trail: [[0.5, 0.68, 0.2, "脚下的松针吸饱了雨水，踩上去软软的。"]],
+  shallow: [[0.65, 0.76, 0.14, "小纸船吃了一点水，还浮得稳稳的。"]],
+  tea: [[0.55, 0.7, 0.21, "搪瓷杯边缘有一小块磕掉的蓝漆。"]],
   home: [
     [
       0.32,
@@ -204,6 +309,9 @@ function audio() {
       weather = view.key;
       shoreMix.gain.setTargetAtTime(
         {
+          shallow: 0.89,
+          trail: 0.31,
+          tea: 0.19,
           dock: 0.98,
           shore: 0.74,
           bank: 0.84,
@@ -215,7 +323,17 @@ function audio() {
         0.5,
       );
       filter.frequency.setTargetAtTime(
-        { tent: 640, car: 820, shore: 2100, dock: 2400 }[weather] || 1300,
+        {
+          inside: 480,
+          cabin: 370,
+          trail: 1750,
+          shallow: 2280,
+          tea: 840,
+          tent: 640,
+          car: 820,
+          shore: 2100,
+          dock: 2400,
+        }[weather] || 1300,
         ctx.currentTime,
         0.24,
       );
@@ -270,6 +388,8 @@ function dialog(title, body, arr) {
   }
 }
 function start() {
+  away = false;
+  outing = {};
   collection = {};
   lakeClock = lock = 0;
   lockStage = -1;
@@ -365,6 +485,7 @@ function ending(good) {
 function interact() {
   if (mode !== "play") return;
   if (camera) return shoot();
+  if (away) return keepsake();
   if (!ready()) return;
   switch (step) {
     case 6:
@@ -499,6 +620,7 @@ $("skip").onclick = land;
 function backdrop() {
   if (mode === "home") return "home";
   if (flying()) return "aerial";
+  if (away) return corner()[0];
   if (place === "home" && step >= 2 && step !== 6) return "supper";
   if (place === "shore") {
     if (step === 7 && turned) return "bank";
@@ -517,6 +639,7 @@ function align() {
   }
 }
 function visit(id) {
+  away = false;
   clearObserve();
   place = id;
   view.set(id === "home" && mode === "home" ? "home" : backdrop());
@@ -546,6 +669,8 @@ function save() {
     muted,
     lit: light.visible,
     moments,
+    away,
+    outing,
     collection,
     caption: roll.at(-1)?.label,
     previous: roll.slice(0, -1),
@@ -603,6 +728,8 @@ function resume() {
       z,
       muted,
     } = d);
+    outing = d.outing || {};
+    away = !!d.away && available();
     collection = d.collection || {};
     lock = lakeClock = 0;
     lockStage = -1;
@@ -629,6 +756,7 @@ function change(next) {
   drag = null;
   clearObserve();
   mode = next;
+  $("diary").hidden = true;
   $("book").hidden = true;
   $("book").open = false;
   view.disturbed = false;
@@ -645,6 +773,7 @@ function change(next) {
   $("home").hidden = next !== "home";
   $("film").hidden = next !== "film";
   if (next === "home") {
+    away = false;
     light.visible = false;
     view.set("home");
     place = "home";
@@ -670,6 +799,7 @@ function turn() {
   visit(turned ? "shore" : "car");
 }
 function ready() {
+  if (away) return false;
   if (flying())
     return Math.hypot(x - scans[step][0], z - scans[step][1]) < 0.036;
   return place === target[step] && (step !== 7 || turned);
@@ -680,6 +810,13 @@ function refresh() {
   $("time").textContent =
     (air ? "航拍　·　12 m" : titles[chapter[step]]) + "　 /　" + time;
   $("goal").textContent = camera ? "手机取景　·　点按测光" : goal;
+  $("detour").hidden = camera || !available();
+  if (!camera && available()) {
+    $("detour").textContent = away
+      ? "‹　返回" + locations[place]
+      : corner()[1] + "　›";
+    if (away) $("goal").textContent = corner()[2] + "　·　自由探索";
+  }
   $("finder").hidden = !camera;
   updateMag();
   $("scan").hidden = !air;
@@ -706,11 +843,21 @@ function refresh() {
 }
 function buttons() {
   const b = $("act"),
-    valid = camera || ready();
+    valid = away || camera || ready();
   b.hidden = !valid;
   if (!valid) return;
-  let [u, v] = flying() || camera ? [0.5, 0.73] : view.screen(...sites[step]);
-  if (!flying() && !camera && step === 6) v += 0.13;
+  let [u, v] =
+    away || flying() || camera ? [0.5, 0.73] : view.screen(...sites[step]);
+  if (away && !camera && innerWidth > 950) {
+    [u, v] = {
+      tea: [0.68, 0.68],
+      cabin: [0.47, 0.54],
+      trail: [0.38, 0.65],
+      shallow: [0.76, 0.66],
+      inside: [0.78, 0.69],
+    }[view.key];
+  }
+  if (!away && !flying() && !camera && step === 6) v += 0.13;
   b.style.left =
     clamp(
       u * 100,
@@ -718,7 +865,8 @@ function buttons() {
       100 - Math.min(42, (innerWidth < 681 ? 12900 : 10400) / innerWidth),
     ) + "%";
   b.style.top = clamp(v * 100, 32, innerHeight < 480 ? 65 : 74) + "%";
-  const label = camera ? "拍摄" : tasks[step][4];
+  const label =
+    away && !camera ? corner()[3] : camera ? "拍摄" : tasks[step][4];
   if (b.textContent !== label) b.textContent = label;
 }
 function lamp() {
@@ -901,6 +1049,7 @@ function journal() {
   if (roll.length || moments.length) $("story").hidden = !notes.some(Boolean);
   showPhoto();
   showMoments();
+  diary();
   notebook();
   modal.dataset.journal = "yes";
 }
@@ -1081,7 +1230,17 @@ canvas.onpointerup = (e) => {
     return;
   }
   if (step === 7 && !turned) return;
+  if (away) {
+    const exit = {
+      inside: [0.61, 0.58, 0.12, "dock"],
+      trail: [0.32, 0.33, 0.08, "tent"],
+      shallow: [0.14, 0.33, 0.1, "home"],
+    }[view.key];
+    if (exit && Math.hypot(u - exit[0], v - exit[1]) < exit[2])
+      return visit(exit[3]);
+  }
   view.touchWater(u, v);
+  if (away && view.key === "cabin") view.wipe(u, v);
   const list = observations[view.key];
   if (list) {
     for (const [idx, [ou, ov, rad, text]] of list.entries()) {
@@ -1111,6 +1270,7 @@ addEventListener("keydown", (e) => {
   keys.add(e.code);
   if (e.repeat) return;
   const fn = {
+    KeyV: switchView,
     KeyE: interact,
     KeyJ: journal,
     KeyP: phone,
@@ -1366,6 +1526,8 @@ function render(ms) {
   const dt = Math.min(0.06, (ms - last) / 1000);
   last = ms;
   fieldwork(dt);
+  view.doodle =
+    outing.cabin === "一颗心" ? "heart" : outing.cabin ? "hill" : "";
   if (mode === "play") {
     const key = (a, b) => Number(keys.has(a) || keys.has(b));
     let dx = key("KeyD", "ArrowRight") - key("KeyA", "ArrowLeft"),
@@ -1383,7 +1545,7 @@ function render(ms) {
       light.visible,
       mode === "home"
         ? 0
-        : [0, 0.03, 0.11, 0.13, 0.14, 0.31, 0.08, 0.16, 0.15, 0.08, 0.12][step],
+        : [0, 0.055, 0.17, 0.28, 0.32, 0.49, 0.11, 0.2, 0.24, 0.28, 0.3][step],
       air ? [...scans[step], step] : null,
     );
 }

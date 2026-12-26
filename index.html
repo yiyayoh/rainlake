@@ -828,6 +828,36 @@
           padding: 4px 7px;
         }
       }
+      #detour {
+        position: absolute;
+        left: 4%;
+        top: clamp(94px, 15%, 150px);
+        font: 14px var(--serif);
+        color: #ffe2ac;
+        border-color: #ebd7a166;
+        background: #071318a6;
+      }
+      #diary {
+        border-top: 1px solid #fff3;
+        padding: 10px 0;
+        font-size: 14px;
+        color: #ecd5a9;
+      }
+      #diary summary {
+        cursor: pointer;
+      }
+      #diary p {
+        white-space: pre-line;
+        line-height: 1.9;
+        color: #fff7e5;
+      }
+      @media (max-height: 500px) {
+        #detour {
+          top: 20%;
+          font-size: 12px;
+          padding: 6px 10px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -861,6 +891,7 @@
           ><span>暂停</span>
         </button>
       </div>
+      <button id="detour" hidden></button>
       <nav id="nav" aria-label="地点"></nav>
       <div id="zoom">
         <button id="plus" aria-label="放大">+</button
@@ -879,7 +910,7 @@
         <button id="resume" hidden>继续</button>
       </div>
       <div id="foot">
-        <span>耳机体验更佳　·　含短暂闪光</span><span>V 0.8</span>
+        <span>耳机体验更佳　·　含短暂闪光</span><span>V 0.9</span>
       </div>
     </section>
     <section id="film" hidden>
@@ -905,6 +936,10 @@
             ><button id="newer" aria-label="下一张">›</button>
           </div>
         </div>
+        <details id="diary" hidden>
+          <summary></summary>
+          <p></p>
+        </details>
         <details id="book" hidden></details>
         <details id="moments" hidden>
           <summary></summary>
