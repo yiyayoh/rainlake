@@ -409,6 +409,20 @@ export class Smartphone {
     }
   }
 
+  pushFamilyMessage(who, text) {
+    if (!text) return;
+    this.chats.push({
+      who,
+      side: "in",
+      time: this.api.getClock(),
+      text,
+    });
+    if (this.chats.length > 16) this.chats.shift();
+    if (!this.open || this.screen !== "chat") this.unread = Math.min(9, this.unread + 1);
+    if (this.open && (this.screen === "chat" || this.screen === "home" || this.screen === "lock"))
+      this.render();
+  }
+
   dial(id) {
     const c = CONTACTS.find((x) => x.id === id);
     if (!c) return;

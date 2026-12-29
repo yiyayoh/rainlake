@@ -1,3 +1,25 @@
+# 雨湖序章 V1.2 交接
+
+本轮基于 V1.1 提交 2bcff95。保持原 14 幅写实场景、原片、剧情分支、V1.0 昼夜天气、V1.1 智能手机与旧存档键 `rainlake.cinema.5` 完全兼容。对外报告和截图仅限开场日常。
+
+## 本轮做了什么
+
+1. **家庭行为、状态与选择记忆模块（`cinema/family.js`）**：为林岚、宁溪、小满建立独立的实时状态、心情标签、环境搭话/打趣词库与多选项日常邀请，自动读取 V0.9 `outing`、V1.1 `handset` 与本轮互动标签并体现在后续台词中。
+2. **自然镜头推近与手机群聊联动（`cinema/lens.js` + `cinema/phone.js` + `game.js`）**：`Camera.focusOn/clearFocus` 在与家人交谈时平滑推近对应人物构图；完成家人互动后通过 `Smartphone.pushFamilyMessage` 同步推送至「湖畔一家人 (4)」群聊并写入沿途随记。
+3. **入口与存档兼容（`index.html` + `game.js`）**：左上角新增 `#kin`（快捷键 `C`），底部新增非遮挡式 `#banter` 主动闲聊与邀请条；`family` 状态写入 `rainlake.cinema.5`，旧档缺字段自动初始化。
+
+## 关键文件与验收
+
+- 核心改动：`cinema/family.js`、`cinema/lens.js`、`cinema/phone.js`、`game.js`、`index.html`、`package.json`、`v12.test.mjs`、`README.md`、`HANDOVER.md`。
+- 自动化回归：`npm test` 依次运行 `test.mjs`、`camera.test.mjs`、`day.test.mjs`、`v10.test.mjs`、`v11.test.mjs`、`v12.test.mjs`（全部退出码 `0`，覆盖 1440×810、390×844、844×390、568×320）。
+- 无剧透开场实机图位于 `shots/v12/`（`banter1440.jpg`、`kin1440.jpg`、`mobile390.jpg`）。
+
+## 限制与下一步
+
+未在实体手机与 Safari 实测。下一步可按路线图推进 **V1.3（湖泊物理、水体反射/波纹深度与空间音效升级）**，或接入用户后续绘制的写实新场景原图。
+
+---
+
 # 雨湖序章 V1.1 交接
 
 本轮基于 V1.0 提交 885ac4d。保持原 14 幅写实场景、原片、剧情分支、V1.0 昼夜天气与旧存档键 `rainlake.cinema.5` 完全兼容。对外报告和截图仅限开场日常与夜色氛围。

@@ -1,5 +1,6 @@
 import { Camera, preload } from "./cinema/lens.js";
 import { Smartphone } from "./cinema/phone.js";
+import { FamilyLife } from "./cinema/family.js";
 const $ = (id) => document.getElementById(id),
   canvas = $("world"),
   clip = $("clip"),
@@ -559,9 +560,103 @@ const handset = new Smartphone($("handset"), {
     if (handset.open) {
       atmoOpen = false;
       syncAtmo();
+      $("banter").hidden = true;
     }
   },
 });
+const family = new FamilyLife();
+function familyCtx() {
+  const { phase, storm } = currentEnv();
+  return {
+    phase,
+    storm,
+    outing,
+    handset: handset.exportState(),
+    viewKey: view.key,
+    place,
+    step,
+  };
+}
+function renderBanter(b) {
+  const el = $("banter");
+  if (!el) return;
+  if (!b || mode !== "play" || camera || flying() || handset.open) {
+    el.hidden = true;
+    return;
+  }
+  el.replaceChildren();
+  const txt = document.createElement("span");
+  const who = document.createElement("b");
+  who.textContent = b.speaker;
+  txt.append(who, b.text);
+  el.append(txt);
+  if (b.invite) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = b.invite;
+    btn.onclick = () => {
+      el.hidden = true;
+      talkTo(b.who);
+    };
+    el.append(btn);
+  }
+  el.hidden = false;
+}
+function talkTo(who) {
+  if (!["play", "dialog"].includes(mode)) return;
+  const f = family.frameFor(who, view.key);
+  if (f) view.focusOn(...f);
+  const scene = family.interaction(who, familyCtx());
+  const opts = scene.options.map((opt) => [
+    opt.label,
+    () => {
+      family.recordChoice(who, opt.tagKey, opt.tagVal);
+      const whoName = { wife: "林岚（妻子）", daughter: "宁溪（女儿）", son: "小满" }[who];
+      handset.pushFamilyMessage(whoName, opt.chat);
+      const entry = {
+        key: "fam-" + opt.tagKey,
+        label: describe(),
+        text: scene.title.split("　")[0] + " · " + opt.tagVal,
+      };
+      const idx = moments.findIndex((m) => m.key === entry.key);
+      if (idx < 0) moments.push(entry);
+      else moments[idx] = entry;
+      save();
+      dialog(scene.title, opt.reply, [
+        [
+          "回到营地",
+          () => {
+            view.clearFocus();
+            play();
+            observe("已记下家人互动　·　" + opt.tagVal);
+          },
+        ],
+      ]);
+    },
+  ]);
+  dialog(scene.title, scene.body, [
+    ...opts,
+    [
+      "待会儿再聊",
+      () => {
+        view.clearFocus();
+        play();
+      },
+    ],
+  ]);
+}
+function openKin() {
+  if (mode !== "play" || flying() || camera) return;
+  const list = family.summary(familyCtx());
+  const body = list
+    .map((m) => `【${m.name} · ${m.mood}】\n${m.status}`)
+    .join("\n\n");
+  dialog("家人近况与闲聊", body, [
+    ...list.map((m) => ["和" + m.short + "聊聊", () => talkTo(m.id)]),
+    ["返回", () => play()],
+  ]);
+}
+$("kin").onclick = openKin;
 function knock(count) {
   if (!ctx) return;
   for (let i = 0; i < count; i++) {
@@ -599,6 +694,7 @@ function start() {
   climate = { time: null, weather: null };
   atmoOpen = false;
   handset.reset();
+  family.reset();
   lakeClock = lock = 0;
   lockStage = -1;
   light.visible = false;
@@ -882,6 +978,7 @@ function save() {
     collection,
     climate,
     handset: handset.exportState(),
+    family: family.exportState(),
     caption: roll.at(-1)?.label,
     previous: roll.slice(0, -1),
   };
@@ -957,6 +1054,7 @@ function resume() {
         : { time: null, weather: null };
     atmoOpen = false;
     handset.loadState(d.handset);
+    family.loadState(d.family);
     lock = lakeClock = 0;
     lockStage = -1;
     moments = Array.isArray(d.moments) ? d.moments : [];
@@ -982,6 +1080,7 @@ function change(next) {
   drag = null;
   atmoOpen = false;
   handset.close();
+  $("banter").hidden = true;
   clearObserve();
   mode = next;
   $("diary").hidden = true;
@@ -1042,6 +1141,11 @@ function refresh() {
     (air ? "" : "　·　" + envTag());
   $("goal").textContent = camera ? "手机取景　·　点按测光" : goal;
   $("detour").hidden = camera || !available();
+  $("kin").hidden = camera || air || step === 7;
+  if (!$("kin").hidden) {
+    const here = family.presentHere(place, view.key, step);
+    $("kin").textContent = here.length ? "家人 · 闲聊" : "惦记家人";
+  }
   if (!camera && available()) {
     $("detour").textContent = away
       ? "‹　返回" + locations[place]
@@ -1552,6 +1656,7 @@ addEventListener("keydown", (e) => {
       if (flying() || camera) return;
       handset.toggle();
     },
+    KeyC: openKin,
     KeyF: lamp,
     KeyR: turn,
     KeyT: () => {
@@ -1830,7 +1935,14 @@ function render(ms) {
   const dt = Math.min(0.06, (ms - last) / 1000);
   last = ms;
   fieldwork(dt);
-  if (mode === "play") handset.tick(dt);
+  if (mode === "play") {
+    handset.tick(dt);
+    if (!camera && !air && !handset.open) {
+      const b = family.tick(dt, familyCtx());
+      if (b) renderBanter(b);
+      else if (!family.activeBanter && !$("banter").hidden) $("banter").hidden = true;
+    }
+  }
   view.doodle =
     outing.cabin === "一颗心" ? "heart" : outing.cabin ? "hill" : "";
   if (mode === "play") {

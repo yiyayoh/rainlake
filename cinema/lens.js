@@ -252,6 +252,7 @@ export class Camera {
     this.fy = 0.5;
     this.zoom = 1;
     this.beam = [0.5, 0.5];
+    this.focusGoal = null;
     this.fade = 0;
     this.phase = 0;
     this.storm = 0;
@@ -370,10 +371,18 @@ export class Camera {
     [this.fx, this.fy] =
       portrait && sc.portraitFocus ? sc.portraitFocus : sc.focus;
     this.zoom = 1.065;
+    this.focusGoal = null;
     this.beam = [0.5, 0.5];
     this.layout();
   }
+  focusOn(fx, fy, zoom = 1.22) {
+    this.focusGoal = { fx, fy, zoom };
+  }
+  clearFocus() {
+    this.focusGoal = null;
+  }
   pan(dx, dy) {
+    this.focusGoal = null;
     this.fx = clamp(
       (this.w / 2 - this.ox - (dx * this.w) / innerWidth) / this.iw,
       0,
@@ -925,6 +934,13 @@ export class Camera {
     const { light, farLight, steam, pond, pondLeft, mist, shelter, drips } = sc;
     const dt = Math.max(0, Math.min(0.1, t - (this.gradeTime ?? t)));
     this.gradeTime = t;
+    if (this.focusGoal && !drone) {
+      const f = 1 - Math.exp(-dt * 4.5);
+      this.fx += (this.focusGoal.fx - this.fx) * f;
+      this.fy += (this.focusGoal.fy - this.fy) * f;
+      this.zoom += (this.focusGoal.zoom - this.zoom) * f;
+      this.layout();
+    }
     const targetPhase = env ? env.phase : clamp(dusk * 6.1, 0, 3);
     const targetStorm = env ? env.storm : 0;
     const targetPhone = env?.phoneGlow ?? 0;
