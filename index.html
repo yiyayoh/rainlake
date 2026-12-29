@@ -901,6 +901,14 @@
         border-color: var(--gold);
         color: var(--gold);
       }
+      #atmo-acoustic {
+        display: block;
+        width: 100%;
+        margin-top: 3px;
+        font-size: 11px;
+        letter-spacing: 0.05em;
+        color: #9ec0c8;
+      }
       @media (max-width: 680px) {
         #atmo {
           top: auto;
@@ -1714,6 +1722,12 @@
           <button data-weather="2">暴雨</button>
           <button id="strike" type="button">闪电</button>
         </div>
+        <div class="atmo-row">
+          <span class="atmo-label">声场</span>
+          <button data-spatial="1" aria-pressed="true">立体</button>
+          <button data-spatial="0" aria-pressed="false">平衡</button>
+          <small id="atmo-acoustic"></small>
+        </div>
       </div>
       <aside id="handset" aria-label="智能手机" hidden></aside>
       <button id="detour" hidden></button>
@@ -1737,7 +1751,7 @@
         <button id="resume" hidden>继续</button>
       </div>
       <div id="foot">
-        <span>耳机体验更佳　·　含短暂闪光</span><span>V 1.2</span>
+        <span>耳机体验更佳　·　含短暂闪光</span><span>V 1.3</span>
       </div>
     </section>
     <section id="film" hidden>

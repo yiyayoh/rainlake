@@ -1,3 +1,26 @@
+# 雨湖序章 V1.3 交接
+
+本轮基于 V1.2 提交 3e694a1。保持原 14 幅写实场景、原片、剧情分支、V1.0 昼夜天气、V1.1 智能手机、V1.2 家庭系统与旧存档键 `rainlake.cinema.5` 完全兼容。对外报告和截图仅限开场日常与湖岸环境氛围。
+
+## 本轮做了什么
+
+1. **湖泊物理质感与深水光学折射层（`cinema/water.js` + `cinema/lens.js`）**：为 8 处涉水写实场景建立连续无接缝水面轮廓，新增 `drawLakeSurface`（透视压缩风动细波与暗涌、上下羽化的菲涅尔天光/暮色/闪电反射、深水光学吸收与缓慢水下暗流、波纹切分的马灯倒影、浅滩卵石微弱折射光纹与纸船细浪），同步增强水体深度光学层次；扩展多处湖岸点按击水涟漪与水花飞沫效果。
+2. **三维空间声场与材质声学引擎（`cinema/audio.js` + `game.js` + `index.html`）**：抽离并升级为独立 `Soundscape` 模块——双声道去相关雨声与湖浪声场、随镜头拖动实时旋转的立体声像、按水岸远近衰减的高频滤波与深水低频水压层、室内（帐内/车厢）与户外低通隔声及早期反射差异、按材质分层的雨点（帆布/水面/玻璃/树叶）与移动脚步声（湿木板/碎石/松针/帐篷/车门）、左右声道定位的落水声与远山回声滚雷。
+3. **面板与存档兼容（`index.html` + `game.js`）**：`#atmo` 面板新增「声场（立体 / 平衡）」切换与当前场景声学状态只读提示，写入 `rainlake.cinema.5` 的 `acoustics` 字段，旧档缺字段自动回退为 `spatial: true`。
+
+## 关键文件与验收
+
+- 核心改动：`cinema/water.js`、`cinema/lens.js`、`cinema/audio.js`、`game.js`、`index.html`、`package.json`、`v13.test.mjs`、`README.md`、`HANDOVER.md`、`GEMINI_HANDOVER.md`。
+- 单文件产物：`play.html` 与 `docs/index.html` 逐字节一致（`14,646,535` 字节，SHA-256：`0CA0ADDB0FDAED80816358090B228F24B968F2115833EA67BD07C4F32F72BE2E`）。
+- 自动化回归：`npm test` 依次运行 `test.mjs`、`camera.test.mjs`、`day.test.mjs`、`v10.test.mjs`、`v11.test.mjs`、`v12.test.mjs`、`v13.test.mjs`（全部退出码 `0`，覆盖 1440×810、390×844、844×390、568×320）。
+- 无剧透开场实机图位于 `shots/v13/`（`dock-evening1440.jpg`、`dock-midnight1440.jpg`、`dock-atmo1440.jpg`、`shallow1440.jpg`、`dock-mobile390.jpg`）。
+
+## 限制与下一步
+
+未在实体手机与 Safari 实测。下一步可按路线图推进 **V1.4（地图扩建：废弃码头、环湖公路、旧石阶、山林深处，可接入新绘制的 16:9 写实原图，以及连续移动、背包与自由调查）**。
+
+---
+
 # 雨湖序章 V1.2 交接
 
 本轮基于 V1.1 提交 2bcff95。保持原 14 幅写实场景、原片、剧情分支、V1.0 昼夜天气、V1.1 智能手机与旧存档键 `rainlake.cinema.5` 完全兼容。对外报告和截图仅限开场日常。

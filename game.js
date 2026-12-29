@@ -1,6 +1,7 @@
 import { Camera, preload } from "./cinema/lens.js";
 import { Smartphone } from "./cinema/phone.js";
 import { FamilyLife } from "./cinema/family.js";
+import { Soundscape } from "./cinema/audio.js";
 const $ = (id) => document.getElementById(id),
   canvas = $("world"),
   clip = $("clip"),
@@ -22,20 +23,30 @@ let step = 0,
   answer = false,
   turned = false,
   muted = false,
-  ctx,
-  gain,
   drag = null,
   x = 0.5,
   z = 0.8,
   obsTimer = 0;
+const sound = new Soundscape();
+let audioTick = 0;
+function audioEnv() {
+  return {
+    key: view.key,
+    storm: view.storm,
+    gust: view.gust,
+    phase: view.phase,
+    fx: view.fx,
+    disturbed: view.disturbed,
+  };
+}
+window.__rainlakeAcoustic = () => sound.getState();
 const saveKey = "rainlake.cinema.5";
 const timeNames = ["傍晚", "黄昏", "入夜", "深夜"];
 const weatherNames = ["小雨", "中雨", "暴雨"];
 const storyPhase = [0, 0.25, 1.15, 2.05, 2.45, 3.0, 0.75, 1.55, 1.85, 2.15, 2.35];
 const storyStorm = [0, 0.2, 0.85, 1.35, 1.65, 2.0, 0.45, 1.05, 1.25, 1.45, 1.6];
 let climate = { time: null, weather: null },
-  atmoOpen = false,
-  noiseBuf = null;
+  atmoOpen = false;
 function currentEnv() {
   if (mode === "home") return { phase: 0, storm: 0 };
   const phase =
@@ -69,6 +80,12 @@ function syncAtmo() {
       v === "auto" ? climate.weather === null : climate.weather === Number(v);
     b.setAttribute("aria-pressed", String(active));
   }
+  for (const b of box.querySelectorAll("[data-spatial]")) {
+    const active = sound.spatial === (b.dataset.spatial === "1");
+    b.setAttribute("aria-pressed", String(active));
+  }
+  const ac = $("atmo-acoustic");
+  if (ac) ac.textContent = sound.getState().label;
 }
 const locations = {
   home: "餐桌",
@@ -125,9 +142,12 @@ const available = () =>
   (!["home", "shore"].includes(place) || [0, 1].includes(step));
 function switchView() {
   if (mode !== "play" || camera || !available()) return;
+  const prevKey = view.key;
   away = !away;
   clearObserve();
   align();
+  sound.update(audioEnv());
+  sound.playFootstep(prevKey, view.key);
   refresh();
   save();
 }
@@ -312,205 +332,13 @@ function clearObserve() {
 }
 
 function audio() {
-  if (!window.AudioContext) return;
-  if (ctx) {
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
-    return;
-  }
-  ctx = new AudioContext();
-  gain = ctx.createGain();
-  gain.connect(ctx.destination);
-  let n = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate),
-    d = n.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() - 0.5) * 0.135;
-  noiseBuf = n;
-  const src = ctx.createBufferSource(),
-    filter = ctx.createBiquadFilter(),
-    rainGain = ctx.createGain();
-  filter.frequency.value = 1200;
-  rainGain.gain.value = 1;
-  src.buffer = n;
-  src.loop = true;
-  src.connect(filter).connect(rainGain).connect(gain);
-  src.start();
-  const windFilter = ctx.createBiquadFilter(),
-    windGain = ctx.createGain();
-  windFilter.type = "bandpass";
-  windFilter.frequency.value = 340;
-  windFilter.Q.value = 2.6;
-  windGain.gain.value = 0;
-  src.connect(windFilter).connect(windGain).connect(gain);
-  const water = ctx.createBiquadFilter(),
-    wave = ctx.createGain(),
-    swell = ctx.createOscillator(),
-    depth = ctx.createGain(),
-    shoreMix = ctx.createGain();
-  water.type = "bandpass";
-  water.frequency.value = 460;
-  water.Q.value = 0.85;
-  wave.gain.value = 0.6;
-  depth.gain.value = 0.35;
-  swell.frequency.value = 0.21;
-  shoreMix.gain.value = 0;
-  swell.connect(depth).connect(wave.gain);
-  swell.start();
-  src.connect(water).connect(wave).connect(shoreMix).connect(gain);
-  let weather = "",
-    lastStorm = -1;
-  setInterval(() => {
-    if (!gain.gain.value || ctx.state !== "running") return;
-    const s = view.storm || 0,
-      gust = view.gust || 0,
-      indoor = ["inside", "cabin", "tent"].includes(view.key);
-    if (weather !== view.key || Math.abs(s - lastStorm) > 0.08) {
-      weather = view.key;
-      lastStorm = s;
-      const baseShore =
-        {
-          shallow: 0.89,
-          trail: 0.31,
-          tea: 0.19,
-          dock: 0.98,
-          shore: 0.74,
-          bank: 0.84,
-          pilot: 0.75,
-          home: 0.23,
-          supper: 0.2,
-        }[weather] || 0;
-      shoreMix.gain.setTargetAtTime(
-        baseShore * (1 + s * 0.28),
-        ctx.currentTime,
-        0.5,
-      );
-      const baseFreq =
-        {
-          inside: 480,
-          cabin: 370,
-          trail: 1750,
-          shallow: 2280,
-          tea: 840,
-          tent: 640,
-          car: 820,
-          shore: 2100,
-          dock: 2400,
-        }[weather] || 1300;
-      filter.frequency.setTargetAtTime(
-        baseFreq * (1 + s * (indoor ? 0.18 : 0.36)),
-        ctx.currentTime,
-        0.24,
-      );
-      rainGain.gain.setTargetAtTime(
-        0.92 + s * (indoor ? 0.26 : 0.48),
-        ctx.currentTime,
-        0.35,
-      );
-    }
-    windFilter.frequency.setTargetAtTime(
-      240 + gust * 420,
-      ctx.currentTime,
-      0.35,
-    );
-    windGain.gain.setTargetAtTime(
-      gust * (indoor ? 0.14 : 0.42) * (0.35 + s * 0.45),
-      ctx.currentTime,
-      0.35,
-    );
-    if (Math.random() > clamp(0.42 + s * 0.22, 0.35, 0.88)) return;
-    const drop = ctx.createBufferSource(),
-      band = ctx.createBiquadFilter(),
-      env = ctx.createGain(),
-      pan = ctx.createStereoPanner(),
-      t = ctx.currentTime;
-    drop.buffer = n;
-    band.type = "bandpass";
-    band.Q.value = 4;
-    band.frequency.setValueAtTime(1000 + Math.random() * 2900, t);
-    band.frequency.exponentialRampToValueAtTime(730, t + 0.067);
-    pan.pan.value = Math.random() * 2 - 1;
-    env.gain.setValueAtTime(0.01, t);
-    env.gain.linearRampToValueAtTime(
-      (0.32 + Math.random() * 0.72) * (0.85 + s * 0.35),
-      t + 0.004,
-    );
-    env.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-    drop.connect(band).connect(env).connect(pan).connect(gain);
-    drop.start(t, Math.random() * 2, 0.1);
-  }, 147);
+  sound.init(audioEnv);
+  sound.update(audioEnv());
 }
-function thunder(delaySec, strength = 0.8) {
-  if (!ctx || !gain || !noiseBuf || muted || ctx.state !== "running") return;
-  const startAt = ctx.currentTime + Math.max(0.2, delaySec);
-  const indoor = ["inside", "cabin", "tent"].includes(view.key);
-  const src = ctx.createBufferSource(),
-    lp = ctx.createBiquadFilter(),
-    env = ctx.createGain(),
-    pan = ctx.createStereoPanner();
-  src.buffer = noiseBuf;
-  src.loop = true;
-  lp.type = "lowpass";
-  lp.frequency.setValueAtTime(indoor ? 135 : 210, startAt);
-  lp.frequency.exponentialRampToValueAtTime(58, startAt + 3.4);
-  pan.pan.value = (Math.random() - 0.5) * 1.1;
-  const peak = (indoor ? 0.55 : 0.95) * strength;
-  env.gain.setValueAtTime(0.001, startAt);
-  env.gain.linearRampToValueAtTime(peak, startAt + 0.14);
-  env.gain.exponentialRampToValueAtTime(peak * 0.42, startAt + 0.85);
-  env.gain.linearRampToValueAtTime(peak * 0.55, startAt + 1.25);
-  env.gain.exponentialRampToValueAtTime(0.001, startAt + 3.8);
-  src.connect(lp).connect(env).connect(pan).connect(gain);
-  src.start(startAt, Math.random() * 1.5, 3.9);
-  const sub = ctx.createOscillator(),
-    subEnv = ctx.createGain();
-  sub.type = "triangle";
-  sub.frequency.setValueAtTime(64 + Math.random() * 18, startAt);
-  sub.frequency.exponentialRampToValueAtTime(34, startAt + 2.4);
-  subEnv.gain.setValueAtTime(0.001, startAt);
-  subEnv.gain.linearRampToValueAtTime(peak * 0.24, startAt + 0.12);
-  subEnv.gain.exponentialRampToValueAtTime(0.0001, startAt + 2.6);
-  sub.connect(subEnv).connect(gain);
-  sub.start(startAt);
-  sub.stop(startAt + 2.7);
-}
-view.onThunder = thunder;
+view.onThunder = (delaySec, strength = 0.8) =>
+  sound.thunder(delaySec, strength, view.key);
 function phoneTone(kind) {
-  if (!ctx || !gain || muted || ctx.state !== "running") return;
-  const t = ctx.currentTime;
-  if (kind === "ring") {
-    for (let i = 0; i < 2; i++) {
-      const o = ctx.createOscillator(),
-        v = ctx.createGain();
-      o.frequency.value = 450;
-      v.gain.setValueAtTime(0.001, t + i * 0.45);
-      v.gain.linearRampToValueAtTime(0.06, t + i * 0.45 + 0.03);
-      v.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.45 + 0.34);
-      o.connect(v).connect(gain);
-      o.start(t + i * 0.45);
-      o.stop(t + i * 0.45 + 0.36);
-    }
-  } else if (kind === "static" && noiseBuf) {
-    const src = ctx.createBufferSource(),
-      bp = ctx.createBiquadFilter(),
-      v = ctx.createGain();
-    src.buffer = noiseBuf;
-    bp.type = "bandpass";
-    bp.frequency.value = 1400;
-    bp.Q.value = 2.2;
-    v.gain.setValueAtTime(0.001, t);
-    v.gain.linearRampToValueAtTime(0.18, t + 0.05);
-    v.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
-    src.connect(bp).connect(v).connect(gain);
-    src.start(t, Math.random(), 0.7);
-  } else if (kind === "playback") {
-    const o = ctx.createOscillator(),
-      v = ctx.createGain();
-    o.frequency.setValueAtTime(520, t);
-    o.frequency.exponentialRampToValueAtTime(660, t + 0.08);
-    v.gain.setValueAtTime(0.05, t);
-    v.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-    o.connect(v).connect(gain);
-    o.start(t);
-    o.stop(t + 0.13);
-  }
+  sound.phoneTone(kind);
 }
 const previewCanvas = document.createElement("canvas");
 previewCanvas.width = 320;
@@ -658,19 +486,7 @@ function openKin() {
 }
 $("kin").onclick = openKin;
 function knock(count) {
-  if (!ctx) return;
-  for (let i = 0; i < count; i++) {
-    const o = ctx.createOscillator(),
-      v = ctx.createGain(),
-      t = ctx.currentTime + 0.16 + i * 0.34;
-    o.frequency.setValueAtTime(230, t);
-    o.frequency.exponentialRampToValueAtTime(78, t + 0.11);
-    v.gain.setValueAtTime(0.32, t);
-    v.gain.exponentialRampToValueAtTime(0.0001, t + 0.29);
-    o.connect(v).connect(gain);
-    o.start(t);
-    o.stop(t + 0.3);
-  }
+  sound.knock(count);
 }
 function dialog(title, body, arr) {
   clearObserve();
@@ -695,6 +511,7 @@ function start() {
   atmoOpen = false;
   handset.reset();
   family.reset();
+  sound.setSpatial(true);
   lakeClock = lock = 0;
   lockStage = -1;
   light.visible = false;
@@ -943,6 +760,7 @@ function align() {
   }
 }
 function visit(id) {
+  const prevKey = view.key;
   away = false;
   clearObserve();
   place = id;
@@ -952,6 +770,8 @@ function visit(id) {
       view.fx = 0.81;
       view.layout();
     }
+    sound.update(audioEnv());
+    sound.playFootstep(prevKey, view.key);
     refresh();
     save();
   }
@@ -979,6 +799,7 @@ function save() {
     climate,
     handset: handset.exportState(),
     family: family.exportState(),
+    acoustics: sound.exportState(),
     caption: roll.at(-1)?.label,
     previous: roll.slice(0, -1),
   };
@@ -1055,6 +876,7 @@ function resume() {
     atmoOpen = false;
     handset.loadState(d.handset);
     family.loadState(d.family);
+    sound.loadState(d.acoustics);
     lock = lakeClock = 0;
     lockStage = -1;
     moments = Array.isArray(d.moments) ? d.moments : [];
@@ -1105,13 +927,14 @@ function change(next) {
     view.set("home");
     place = "home";
   }
-  if (gain)
-    gain.gain.value =
-      muted || ["home", "film"].includes(next)
-        ? 0
-        : step === 2 && next === "play"
-          ? 0.055
-          : 1;
+  sound.setMuted(muted);
+  sound.setMaster(
+    ["home", "film"].includes(next)
+      ? 0
+      : step === 2 && next === "play"
+        ? 0.055
+        : 1,
+  );
 }
 function play(i = step) {
   step = i;
@@ -1501,6 +1324,10 @@ $("atmo").onclick = (e) => {
       b.dataset.weather === "auto" ? null : Number(b.dataset.weather);
     refresh();
     save();
+  } else if (b.dataset.spatial !== undefined) {
+    sound.setSpatial(b.dataset.spatial === "1");
+    syncAtmo();
+    save();
   }
 };
 $("phone").onclick = phone;
@@ -1527,7 +1354,7 @@ canvas.onwheel = (e) => {
   );
 };
 canvas.onpointerdown = (e) => {
-  if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+  sound.resume();
   if (mode !== "play") return;
   if (atmoOpen) {
     atmoOpen = false;
@@ -1617,7 +1444,8 @@ canvas.onpointerup = (e) => {
     if (exit && Math.hypot(u - exit[0], v - exit[1]) < exit[2])
       return visit(exit[3]);
   }
-  view.touchWater(u, v);
+  const splash = view.touchWater(u, v);
+  if (splash) sound.playSplash(splash.u, splash.v, splash.depth, splash.shallow);
   if (away && view.key === "cabin") view.wipe(u, v);
   const list = observations[view.key];
   if (list) {
@@ -1642,7 +1470,7 @@ canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
   if (drag?.id === e.pointerId) drag = null;
 };
 addEventListener("keydown", (e) => {
-  if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+  sound.resume();
   if (mode !== "play") return;
   if (e.code.startsWith("Arrow")) e.preventDefault();
   keys.add(e.code);
@@ -1704,8 +1532,7 @@ addEventListener("orientationchange", () =>
 if (window.visualViewport)
   window.visualViewport.addEventListener("resize", handleViewportChange);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && ctx && ctx.state === "suspended" && !muted)
-    ctx.resume().catch(() => {});
+  if (!document.hidden && !muted) sound.resume();
 });
 addEventListener("popstate", () => {
   if ($("viewer").open) {
@@ -1965,6 +1792,13 @@ function render(ms) {
       air ? [...scans[step], step] : null,
       env,
     );
+    audioTick += dt;
+    if (audioTick >= 0.12) {
+      audioTick = 0;
+      sound.update(audioEnv());
+      const ac = $("atmo-acoustic");
+      if (ac && atmoOpen) ac.textContent = sound.getState().label;
+    }
   }
 }
 function frame(ms) {

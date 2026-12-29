@@ -3,7 +3,7 @@ import cabin from "./cabin.png";
 import trail from "./trail.png";
 import shallow from "./shallow.png";
 import tea from "./tea.png";
-import { below, wake } from "./water.js";
+import { below, wake, drawLakeSurface } from "./water.js";
 import home from "./home.png";
 import shore from "./shore.png";
 import dock from "./dock.png";
@@ -62,6 +62,34 @@ const scenes = {
     farLight: [0.654, 0.397],
     lakeside: true,
     skyBand: [0.0, 0.3],
+    water: {
+      horizonY: 0.39,
+      nearY: 0.98,
+      shallow: true,
+      boat: [0.652, 0.758],
+      polys: [
+        [
+          [0.55, 0.39],
+          [1.0, 0.39],
+          [1.0, 0.99],
+          [0.45, 0.99],
+          [0.49, 0.86],
+          [0.56, 0.72],
+          [0.6, 0.56],
+          [0.56, 0.44],
+        ],
+      ],
+      reflections: [
+        {
+          x: 0.654,
+          y0: 0.435,
+          y1: 0.59,
+          color: "255,190,104",
+          width: 11,
+          power: 0.78,
+        },
+      ],
+    },
     wetZones: [
       [0.45, 0.62, 0.98, 0.96, "ground"],
       [0.12, 0.68, 0.55, 0.95, "fabric"],
@@ -90,6 +118,25 @@ const scenes = {
     mist: [0.38, 0.27, 0.99, 0.43],
     shelter: 0.44,
     skyBand: [0.0, 0.34],
+    water: {
+      horizonY: 0.352,
+      nearY: 0.52,
+      polys: [
+        [
+          [0.58, 0.352],
+          [1.0, 0.352],
+          [1.0, 0.48],
+          [0.76, 0.52],
+          [0.58, 0.49],
+        ],
+        [
+          [0.39, 0.352],
+          [0.465, 0.352],
+          [0.465, 0.48],
+          [0.39, 0.48],
+        ],
+      ],
+    },
     drips: [
       [755, 196, 4.2],
       [845, 212, 5.4],
@@ -108,6 +155,19 @@ const scenes = {
     mist: [0.68, 0.14, 0.99, 0.33],
     shelter: 0.65,
     skyBand: [0.0, 0.28],
+    water: {
+      horizonY: 0.225,
+      nearY: 0.43,
+      polys: [
+        [
+          [0.74, 0.225],
+          [1.0, 0.225],
+          [1.0, 0.43],
+          [0.82, 0.4],
+          [0.75, 0.32],
+        ],
+      ],
+    },
     drips: [
       [1090, 210, 4.1],
       [1220, 235, 5.3],
@@ -127,6 +187,33 @@ const scenes = {
     mist: [0.15, 0.25, 0.95, 0.46],
     lakeside: true,
     skyBand: [0.0, 0.36],
+    water: {
+      horizonY: 0.425,
+      nearY: 0.99,
+      deep: true,
+      polys: [
+        [
+          [0.0, 0.425],
+          [1.0, 0.425],
+          [1.0, 0.99],
+          [0.78, 0.99],
+          [0.575, 0.51],
+          [0.435, 0.51],
+          [0.21, 0.99],
+          [0.0, 0.99],
+        ],
+      ],
+      reflections: [
+        {
+          x: 0.59,
+          y0: 0.46,
+          y1: 0.64,
+          color: "255,182,92",
+          width: 15,
+          power: 0.64,
+        },
+      ],
+    },
     wetZones: [[0.18, 0.56, 0.76, 0.96, "wood"]],
   },
   shore: {
@@ -135,6 +222,25 @@ const scenes = {
     mist: [0.1, 0.08, 0.9, 0.26],
     lakeside: true,
     skyBand: [0.0, 0.24],
+    water: {
+      horizonY: 0.255,
+      nearY: 0.62,
+      polys: [
+        [
+          [0.0, 0.255],
+          [0.27, 0.255],
+          [0.22, 0.39],
+          [0.0, 0.42],
+        ],
+        [
+          [0.77, 0.255],
+          [1.0, 0.255],
+          [1.0, 0.62],
+          [0.85, 0.58],
+          [0.79, 0.4],
+        ],
+      ],
+    },
     wetZones: [
       [0.06, 0.62, 0.94, 0.96, "ground"],
       [0.44, 0.42, 0.72, 0.72, "fabric"],
@@ -147,6 +253,24 @@ const scenes = {
     mist: [0.24, 0.2, 0.95, 0.42],
     lakeside: true,
     skyBand: [0.0, 0.32],
+    water: {
+      horizonY: 0.445,
+      nearY: 0.85,
+      deep: true,
+      polys: [
+        [
+          [0.18, 0.445],
+          [1.0, 0.445],
+          [1.0, 0.85],
+          [0.75, 0.79],
+          [0.745, 0.485],
+          [0.675, 0.485],
+          [0.675, 0.72],
+          [0.42, 0.66],
+          [0.22, 0.58],
+        ],
+      ],
+    },
     wetZones: [[0.1, 0.66, 0.92, 0.96, "ground"]],
   },
   pilot: {
@@ -157,6 +281,36 @@ const scenes = {
     mist: [0.44, 0.14, 0.96, 0.36],
     lakeside: true,
     skyBand: [0.0, 0.28],
+    water: {
+      horizonY: 0.38,
+      nearY: 0.98,
+      deep: true,
+      polys: [
+        [
+          [0.835, 0.38],
+          [1.0, 0.38],
+          [1.0, 0.99],
+          [0.835, 0.99],
+        ],
+        [
+          [0.46, 0.38],
+          [0.835, 0.38],
+          [0.835, 0.5],
+          [0.61, 0.5],
+          [0.46, 0.47],
+        ],
+      ],
+      reflections: [
+        {
+          x: 0.845,
+          y0: 0.72,
+          y1: 0.94,
+          color: "255,188,98",
+          width: 20,
+          power: 0.4,
+        },
+      ],
+    },
     wetZones: [[0.14, 0.66, 0.88, 0.96, "ground"]],
   },
   supper: {
@@ -168,6 +322,21 @@ const scenes = {
     mist: [0.62, 0.18, 0.99, 0.42],
     shelter: 0.59,
     skyBand: [0.0, 0.32],
+    water: {
+      horizonY: 0.44,
+      nearY: 0.98,
+      polys: [
+        [
+          [0.76, 0.44],
+          [1.0, 0.44],
+          [1.0, 0.99],
+          [0.68, 0.99],
+          [0.81, 0.75],
+          [0.87, 0.6],
+          [0.76, 0.54],
+        ],
+      ],
+    },
     drips: [
       [990, 178, 3.7],
       [1110, 198, 4.9],
@@ -429,16 +598,44 @@ export class Camera {
         clamp(Math.log2(92 / Math.max(1, yAvg)) * 0.65, -0.8, 0.8) * 10,
       ) / 10;
   }
+  pointInPoly(u, v, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0],
+        yi = poly[i][1];
+      const xj = poly[j][0],
+        yj = poly[j][1];
+      const hit =
+        yi > v !== yj > v && u < ((xj - xi) * (v - yi)) / (yj - yi + 1e-9) + xi;
+      if (hit) inside = !inside;
+    }
+    return inside;
+  }
   touchWater(u, v) {
-    if (this.key !== "dock") return;
-    if (v < 0.465 || v > 0.95 || u < 0.07 || u > 0.98) return;
-    if (u < 0.735 && (u > 0.18 || v > 0.79)) return;
+    const sc = scenes[this.key];
+    let hit = false;
+    if (this.key === "dock") {
+      hit =
+        v >= 0.44 &&
+        v <= 0.96 &&
+        u >= 0.03 &&
+        u <= 0.99 &&
+        !(u < 0.76 && u > 0.2 && v > 0.51);
+    } else if (sc?.water?.polys?.length && ["shallow", "bank", "pilot", "supper"].includes(this.key)) {
+      hit = sc.water.polys.some((poly) => this.pointInPoly(u, v, poly));
+    }
+    if (!hit) return null;
+    const hY = sc?.water?.horizonY ?? 0.42;
+    const nY = sc?.water?.nearY ?? 0.98;
+    const depth = clamp((v - hY) / Math.max(0.05, nY - hY), 0.12, 1);
     this.splashes.push({
       x: u * 1672,
       y: v * 940,
+      depth,
       start: performance.now() / 1000,
     });
-    if (this.splashes.length > 6) this.splashes.shift();
+    if (this.splashes.length > 8) this.splashes.shift();
+    return { u, v, depth, shallow: Boolean(sc?.water?.shallow) };
   }
 
   wipe(x, y) {
@@ -544,14 +741,37 @@ export class Camera {
       [427, 151, 6.2],
       [560, 193, 3.3],
     ]);
-    this.splashes = this.splashes.filter((s) => t - s.start < 1.8);
-    for (const { x, y, start } of this.splashes) {
+    g.restore();
+  }
+  drawWaterSplashes(g, t) {
+    if (!this.splashes.length) return;
+    this.splashes = this.splashes.filter((s) => t - s.start < 2.1);
+    if (!this.splashes.length) return;
+    g.save();
+    g.globalCompositeOperation = "screen";
+    const flashBoost = 1 + this.flash * 0.45;
+    for (const { x, y, depth = 0.65, start } of this.splashes) {
+      const p0 = (t - start) / 0.36;
+      if (p0 > 0 && p0 < 1) {
+        // Fine physical crown droplets right after water impact
+        const lift = Math.sin(p0 * Math.PI) * (9 + depth * 12);
+        const dropA = 0.45 * (1 - p0) * flashBoost;
+        g.fillStyle = "rgba(214,238,248," + clamp(dropA, 0, 0.75).toFixed(3) + ")";
+        for (let d = -2; d <= 2; d++) {
+          const dx = d * (4.5 + p0 * 9) * (0.65 + depth * 0.4);
+          const dy = -lift * (1 - Math.abs(d) * 0.18);
+          g.beginPath();
+          g.arc(x + dx, y + dy, 1.15 + (1 - p0) * 0.9, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
       for (let n = 0; n < 4; n++) {
-        const age = (t - start - n * 0.12) / 1.4;
+        const age = (t - start - n * 0.13) / 1.55;
         if (age <= 0 || age >= 1) continue;
-        const rx = (9 + age ** 0.72 * 78) * (y / 940);
-        g.strokeStyle = "rgba(194,228,245," + 0.55 * (1 - age) ** 2 + ")";
-        g.lineWidth = 1.5;
+        const rx = (8 + age ** 0.72 * (56 + depth * 44)) * (0.6 + 0.4 * (y / 940));
+        const alpha = clamp(0.54 * (1 - age) ** 2 * flashBoost, 0, 0.8);
+        g.strokeStyle = "rgba(194,228,245," + alpha.toFixed(3) + ")";
+        g.lineWidth = 1.45 - n * 0.18;
         g.beginPath();
         g.ellipse(x, y, rx, rx * 0.22, 0, 0, Math.PI * 2);
         g.stroke();
@@ -963,7 +1183,11 @@ export class Camera {
 
     if (drone) {
       if (this.phase > 0.02) this.drawGrade(g, w, h, sc);
-      below(g, this.lakeTime, drone, this);
+      below(g, this.lakeTime, drone, this, {
+        phase: this.phase,
+        storm: this.storm,
+        flash: this.flash,
+      });
       this.sonar(t, drone);
     } else {
       // Base atmospheric day-night grading first so world lights carve out darkness
@@ -972,6 +1196,15 @@ export class Camera {
       g.save();
       g.translate(ox, oy);
       g.scale(iw / 1672, ih / 940);
+      if (sc.water) {
+        drawLakeSurface(g, t, sc.water, {
+          phase: this.phase,
+          storm: this.storm,
+          gust: this.gust,
+          flash: this.flash,
+          disturbed: this.disturbed,
+        });
+      }
       if (key === "cabin") {
         this.windshield(g, t);
         if (this.doodle) {
@@ -1015,9 +1248,15 @@ export class Camera {
         g.globalCompositeOperation = "source-over";
       }
       if (key === "dock") {
-        if (this.disturbed) wake(g, this.lakeTime);
+        if (this.disturbed)
+          wake(g, this.lakeTime, {
+            phase: this.phase,
+            storm: this.storm,
+            flash: this.flash,
+          });
         this.drawDock(g, t);
       }
+      this.drawWaterSplashes(g, t);
       if (drips) {
         g.save();
         g.globalCompositeOperation = "screen";
