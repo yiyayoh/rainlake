@@ -1,4 +1,5 @@
 import { Camera, preload } from "./cinema/lens.js";
+import { Smartphone } from "./cinema/phone.js";
 const $ = (id) => document.getElementById(id),
   canvas = $("world"),
   clip = $("clip"),
@@ -470,6 +471,97 @@ function thunder(delaySec, strength = 0.8) {
   sub.stop(startAt + 2.7);
 }
 view.onThunder = thunder;
+function phoneTone(kind) {
+  if (!ctx || !gain || muted || ctx.state !== "running") return;
+  const t = ctx.currentTime;
+  if (kind === "ring") {
+    for (let i = 0; i < 2; i++) {
+      const o = ctx.createOscillator(),
+        v = ctx.createGain();
+      o.frequency.value = 450;
+      v.gain.setValueAtTime(0.001, t + i * 0.45);
+      v.gain.linearRampToValueAtTime(0.06, t + i * 0.45 + 0.03);
+      v.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.45 + 0.34);
+      o.connect(v).connect(gain);
+      o.start(t + i * 0.45);
+      o.stop(t + i * 0.45 + 0.36);
+    }
+  } else if (kind === "static" && noiseBuf) {
+    const src = ctx.createBufferSource(),
+      bp = ctx.createBiquadFilter(),
+      v = ctx.createGain();
+    src.buffer = noiseBuf;
+    bp.type = "bandpass";
+    bp.frequency.value = 1400;
+    bp.Q.value = 2.2;
+    v.gain.setValueAtTime(0.001, t);
+    v.gain.linearRampToValueAtTime(0.18, t + 0.05);
+    v.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+    src.connect(bp).connect(v).connect(gain);
+    src.start(t, Math.random(), 0.7);
+  } else if (kind === "playback") {
+    const o = ctx.createOscillator(),
+      v = ctx.createGain();
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(660, t + 0.08);
+    v.gain.setValueAtTime(0.05, t);
+    v.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(v).connect(gain);
+    o.start(t);
+    o.stop(t + 0.13);
+  }
+}
+const previewCanvas = document.createElement("canvas");
+previewCanvas.width = 320;
+previewCanvas.height = 180;
+function capturePreview() {
+  try {
+    const g = previewCanvas.getContext("2d");
+    g.drawImage(canvas, 0, 0, 320, 180);
+    return previewCanvas.toDataURL("image/jpeg", 0.72);
+  } catch {
+    return "";
+  }
+}
+const handset = new Smartphone($("handset"), {
+  getClock: () => tasks[step]?.[0] || "17:40",
+  getEnv: () => currentEnv(),
+  getPlace: () => place,
+  getPlaceName: () => (away ? corner()[2] : locations[place]),
+  getStep: () => step,
+  getHeading: () => view.fx,
+  getWetness: () => view.wetness,
+  getGust: () => view.gust,
+  isLit: () => light.visible,
+  toggleLamp: () => lamp(),
+  openCamera: () => {
+    if (!camera) phone();
+  },
+  getPhotos: () => roll,
+  openPhoto: (idx) => {
+    if (!roll[idx]) return;
+    handset.close();
+    displayPic(idx);
+    $("viewer").showModal();
+  },
+  visit: (id) => visit(id),
+  setClimate: (time, weather) => {
+    climate.time = time;
+    climate.weather = weather;
+    refresh();
+    save();
+  },
+  capturePreview,
+  playTone: phoneTone,
+  save: () => save(),
+  onChange: () => {
+    $("smart").setAttribute("aria-pressed", String(handset.open));
+    if (handset.open) {
+      atmoOpen = false;
+      syncAtmo();
+    }
+  },
+});
 function knock(count) {
   if (!ctx) return;
   for (let i = 0; i < count; i++) {
@@ -506,6 +598,7 @@ function start() {
   collection = {};
   climate = { time: null, weather: null };
   atmoOpen = false;
+  handset.reset();
   lakeClock = lock = 0;
   lockStage = -1;
   light.visible = false;
@@ -788,6 +881,7 @@ function save() {
     outing,
     collection,
     climate,
+    handset: handset.exportState(),
     caption: roll.at(-1)?.label,
     previous: roll.slice(0, -1),
   };
@@ -862,6 +956,7 @@ function resume() {
           }
         : { time: null, weather: null };
     atmoOpen = false;
+    handset.loadState(d.handset);
     lock = lakeClock = 0;
     lockStage = -1;
     moments = Array.isArray(d.moments) ? d.moments : [];
@@ -886,6 +981,7 @@ function change(next) {
   keys.clear();
   drag = null;
   atmoOpen = false;
+  handset.close();
   clearObserve();
   mode = next;
   $("diary").hidden = true;
@@ -956,10 +1052,12 @@ function refresh() {
   updateMag();
   $("scan").hidden = !air;
   $("tools").querySelector("#phone").hidden =
+    $("smart").hidden =
     $("lamp").hidden =
     $("climate").hidden =
       air;
   $("phone").setAttribute("aria-pressed", camera);
+  $("smart").setAttribute("aria-pressed", handset.open);
   $("lamp").setAttribute("aria-pressed", light.visible);
   syncAtmo();
   $("turn").hidden = step !== 7 || camera || turned;
@@ -1016,7 +1114,10 @@ function lamp() {
 function phone() {
   if (mode !== "play" || flying()) return;
   camera = !camera;
-  if (camera) atmoOpen = false;
+  if (camera) {
+    atmoOpen = false;
+    handset.close();
+  }
   view.exposure = 0;
   clearObserve();
   resetFocus();
@@ -1269,8 +1370,13 @@ $("resume").onclick = resume;
 $("act").onclick = interact;
 $("turn").onclick = turn;
 $("lamp").onclick = lamp;
+$("smart").onclick = () => {
+  if (mode !== "play" || flying() || camera) return;
+  handset.toggle();
+};
 $("climate").onclick = () => {
   if (mode !== "play" || flying() || camera) return;
+  handset.close();
   atmoOpen = !atmoOpen;
   syncAtmo();
 };
@@ -1442,6 +1548,10 @@ addEventListener("keydown", (e) => {
     KeyE: interact,
     KeyJ: journal,
     KeyP: phone,
+    KeyM: () => {
+      if (flying() || camera) return;
+      handset.toggle();
+    },
     KeyF: lamp,
     KeyR: turn,
     KeyT: () => {
@@ -1456,14 +1566,16 @@ addEventListener("keydown", (e) => {
       refresh();
       save();
     },
-    Escape: atmoOpen
-      ? () => {
-          atmoOpen = false;
-          syncAtmo();
-        }
-      : camera
-        ? phone
-        : pause,
+    Escape: handset.open
+      ? () => handset.close()
+      : atmoOpen
+        ? () => {
+            atmoOpen = false;
+            syncAtmo();
+          }
+        : camera
+          ? phone
+          : pause,
     Equal: () => zoom(1.2),
     Minus: () => zoom(0.83),
   }[e.code];
@@ -1510,7 +1622,12 @@ addEventListener("popstate", () => {
     return;
   }
   if (mode === "play") {
-    if (camera) {
+    if (handset.open) {
+      handset.close();
+      try {
+        history.pushState({ rainlake: true }, "");
+      } catch {}
+    } else if (camera) {
       phone();
       try {
         history.pushState({ rainlake: true }, "");
@@ -1713,6 +1830,7 @@ function render(ms) {
   const dt = Math.min(0.06, (ms - last) / 1000);
   last = ms;
   fieldwork(dt);
+  if (mode === "play") handset.tick(dt);
   view.doodle =
     outing.cabin === "一颗心" ? "heart" : outing.cabin ? "hill" : "";
   if (mode === "play") {
@@ -1727,7 +1845,7 @@ function render(ms) {
     buttons();
   }
   if (mode !== "film") {
-    const env = currentEnv();
+    const env = { ...currentEnv(), phoneGlow: handset.glowLevel() };
     view.draw(
       ms / 1000,
       light.visible,

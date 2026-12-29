@@ -258,6 +258,7 @@ export class Camera {
     this.wetness = 0.32;
     this.gust = 0;
     this.flash = 0;
+    this.phoneGlow = 0;
     this.flashSeq = null;
     this.nextLightning = 0;
     this.onThunder = null;
@@ -897,6 +898,24 @@ export class Camera {
     g.fillStyle = outer;
     g.fillRect(0, 0, w, h);
   }
+  drawPhoneGlow(g, w, h) {
+    if (this.phoneGlow <= 0.01) return;
+    const nightBoost = 0.28 + clamp(this.phase / 3, 0, 1) * 0.72;
+    const strength = this.phoneGlow * nightBoost;
+    const portrait = w < h;
+    const cx = portrait ? w * 0.5 : w * 0.78;
+    const cy = portrait ? h * 0.56 : h * 0.58;
+    const rad = Math.min(w, h) * (portrait ? 0.85 : 0.72);
+    g.save();
+    g.globalCompositeOperation = "screen";
+    const glow = g.createRadialGradient(cx, cy, rad * 0.05, cx, cy, rad);
+    glow.addColorStop(0, "rgba(176,222,250," + clamp(0.3 * strength, 0, 0.38).toFixed(3) + ")");
+    glow.addColorStop(0.42, "rgba(138,196,232," + clamp(0.14 * strength, 0, 0.2).toFixed(3) + ")");
+    glow.addColorStop(1, "rgba(110,168,210,0)");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, w, h);
+    g.restore();
+  }
   draw(t, lit, dusk, drone, env = null) {
     const { g, w, h, iw, ih, ox, oy, key } = this,
       im = images[key];
@@ -908,10 +927,12 @@ export class Camera {
     this.gradeTime = t;
     const targetPhase = env ? env.phase : clamp(dusk * 6.1, 0, 3);
     const targetStorm = env ? env.storm : 0;
+    const targetPhone = env?.phoneGlow ?? 0;
     const targetWet = clamp(0.28 + targetStorm * 0.36 + targetPhase * 0.04, 0.25, 1);
     const k = 1 - Math.exp(-dt * 1.65);
     this.phase += (targetPhase - this.phase) * k;
     this.storm += (targetStorm - this.storm) * k;
+    this.phoneGlow += (targetPhone - this.phoneGlow) * (1 - Math.exp(-dt * 5.2));
     this.wetness += (targetWet - this.wetness) * (1 - Math.exp(-dt * 0.65));
     this.twilight = this.phase / 6;
     this.gust = clamp(
@@ -1073,6 +1094,7 @@ export class Camera {
       g.restore();
 
       this.drawLightning(g, w, h, sc);
+      this.drawPhoneGlow(g, w, h);
       if (lit) this.drawFlashlight(g, w, h, im);
     }
     if (this.exposure) {
