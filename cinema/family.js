@@ -60,7 +60,7 @@ export class FamilyLife {
   }
 
   status(id, ctx) {
-    const { phase, storm, outing, handset } = ctx;
+    const { phase, storm, outing, handset, bag, visitedWild = [] } = ctx;
     const wet = storm >= 1.4;
     const night = phase >= 1.8;
     if (id === "wife") {
@@ -68,6 +68,8 @@ export class FamilyLife {
         return night
           ? "把热汤温在小火上，时不时往湖边张望"
           : "记着你说汤淡了一点，又添了半撮盐和葱花";
+      if (bag?.items?.includes("warm_tinder") || bag?.used?.["warm_tinder@home"])
+        return "瞧见你弄好的防雨松脂火绒，笑着夸你比出门前细心多了";
       if (outing.tea === "留半杯暖手")
         return "把搪瓷壶挪近炉火，怕你等会儿手凉";
       if (wet) return "正拉紧天幕边角，顺手把干碗碟往桌心收";
@@ -78,6 +80,8 @@ export class FamilyLife {
         return "照你群里说的，刚帮小满把雨衣帽绳重新系紧";
       if (this.tags.photo === "帮母女拍一张")
         return "正低头翻看刚才那张雨中合影，嘴角藏着笑";
+      if (visitedWild.includes("road") || visitedWild.includes("oldpier"))
+        return "听说你刚绕去环湖公路和旧码头转了一圈，眼睛亮亮地想借照片看";
       if (outing.cabin === "一颗心")
         return "刚才路过车边看见窗上的心形涂鸦，正偷笑呢";
       if (wet) return "把相机塞进外套内袋护着，拉着弟弟往高处退了两步";
@@ -88,6 +92,8 @@ export class FamilyLife {
         return `正紧紧盯着他的「${outing.shallow}」，生怕被雨点打翻`;
       if (this.tags.boat === "一起赛纸船")
         return "还在兴致勃勃数着刚才那局纸船谁漂得更远";
+      if (visitedWild.includes("woods") || visitedWild.includes("steps"))
+        return "听说山林深处有很多湿松针和青苔台阶，正拉着姐姐问能不能明天去捡松果";
       if (outing.inside === "干毛巾")
         return "把手擦得干干爽爽，正伸手接天幕滴下来的水珠";
       if (wet) return "裹紧了黄雨衣的兜帽，好奇地听着雨点砸在帽檐上的声音";
@@ -203,6 +209,31 @@ export class FamilyLife {
         speaker: "小满",
         who: "son",
         text: `爸爸你捡的那片${outing.trail}还在口袋里吗？回家我要夹进图画本！`,
+      });
+    }
+    if (ctx.visitedWild?.length && atCamp) {
+      list.push({
+        id: "b-wild-ask",
+        speaker: "宁溪",
+        who: "daughter",
+        text: "爸，听说山边那条湿滑旧路雾特别大，你刚走过去的时候鞋没湿透吧？",
+        invite: "聊聊沿途见闻",
+      });
+    }
+    if (ctx.bag?.items?.includes("warm_tinder") && atCamp) {
+      list.push({
+        id: "b-tinder",
+        speaker: "林岚",
+        who: "wife",
+        text: "你包里那盒松脂火绒闻着真香，今晚山里降温也不怕点不着炉子了。",
+      });
+    }
+    if ((ctx.archiveRuns || 0) >= 1 && atCamp) {
+      list.push({
+        id: "b-echo-rain",
+        speaker: "林岚",
+        who: "wife",
+        text: "今天这场雨下得真安静……怎么觉得咱们好像在哪年秋天也一起听过这阵雨声。",
       });
     }
     return list;

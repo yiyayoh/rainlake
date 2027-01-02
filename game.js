@@ -3,6 +3,7 @@ import { Smartphone } from "./cinema/phone.js";
 import { FamilyLife } from "./cinema/family.js";
 import { Soundscape } from "./cinema/audio.js";
 import { FieldBag, ITEMS } from "./cinema/bag.js";
+import { ReplayArchive } from "./cinema/echoes.js";
 const $ = (id) => document.getElementById(id),
   canvas = $("world"),
   clip = $("clip"),
@@ -30,6 +31,7 @@ let step = 0,
   obsTimer = 0;
 const sound = new Soundscape();
 const bag = new FieldBag();
+const archive = new ReplayArchive();
 const wildLocations = {
   oldpier: "废弃码头",
   road: "环湖公路",
@@ -95,6 +97,7 @@ function audioEnv() {
   };
 }
 window.__rainlakeAcoustic = () => sound.getState();
+window.__rainlakeArchive = () => archive.getState();
 window.__rainlakeExplore = () => ({
   viewKey: view.key,
   place,
@@ -152,6 +155,10 @@ function syncAtmo() {
     const active = guideMode === b.dataset.guide;
     b.setAttribute("aria-pressed", String(active));
   }
+  const mb = box.querySelector("[data-music]");
+  if (mb) mb.setAttribute("aria-pressed", String(sound.music));
+  const vb = box.querySelector("[data-voice]");
+  if (vb) vb.setAttribute("aria-pressed", String(sound.voice));
   const ac = $("atmo-acoustic");
   if (ac) ac.textContent = sound.getState().label;
 }
@@ -737,6 +744,16 @@ function togglePack() {
 }
 $("bagBtn").onclick = togglePack;
 const family = new FamilyLife();
+function echoCtx() {
+  return {
+    outing,
+    family: family.exportState(),
+    bag: bag.exportState(),
+    visitedWild,
+    collection,
+    handset: handset.exportState(),
+  };
+}
 function familyCtx() {
   const { phase, storm } = currentEnv();
   return {
@@ -744,6 +761,9 @@ function familyCtx() {
     storm,
     outing,
     handset: handset.exportState(),
+    bag: bag.exportState(),
+    visitedWild,
+    archiveRuns: archive.data.runs,
     viewKey: view.key,
     place,
     step,
@@ -832,6 +852,21 @@ $("kin").onclick = openKin;
 function knock(count) {
   sound.knock(count);
 }
+function openArchive(fromHome = false) {
+  sound.playPageTurn();
+  if (!fromHome) archive.syncStamps(echoCtx());
+  dialog("往日手记　·　记忆回响", archive.summaryText(), [
+    [
+      archive.data.echoEnabled ? "关闭二周目回响" : "开启二周目回响",
+      () => {
+        archive.setEchoEnabled(!archive.data.echoEnabled);
+        openArchive(fromHome);
+      },
+    ],
+    [fromHome ? "返回标题" : "返回营地", () => (fromHome ? change("home") : play())],
+  ]);
+}
+$("archiveBtn").onclick = () => openArchive(true);
 function dialog(title, body, arr) {
   clearObserve();
   change("dialog");
@@ -846,6 +881,7 @@ function dialog(title, body, arr) {
     b.onclick = fn;
     $("opts").append(b);
   }
+  sound.speak(title, body);
 }
 function start() {
   away = false;
@@ -886,7 +922,8 @@ function start() {
 
   dialog(
     "雨湖营地　·　17:40",
-    "雨下起来了。你刚把两个帐篷支好，妻子就从天幕下探出头。\n“老公，帮我摆一下碗筷。小满跟姐姐在湖边，你等下叫他回来吃饭。”",
+    "雨下起来了。你刚把两个帐篷支好，妻子就从天幕下探出头。\n“老公，帮我摆一下碗筷。小满跟姐姐在湖边，你等下叫他回来吃饭。”" +
+      archive.openingEcho(),
     [["卷起袖子", () => play(0)]],
   );
 }
@@ -933,20 +970,29 @@ function choose(v) {
   play(3);
 }
 function ending(good) {
-  if (good && !answer)
+  const ctx = echoCtx();
+  const echo = archive.composeEpilogueEcho(ctx);
+  if (good && !answer) {
+    const title = "尾声　·　空车";
+    archive.recordEnding("e3", title, ctx);
     return dialog(
-      "尾声　·　空车",
-      "敲击声停了。你们四个人赶到车边，只剩地上的两行轮印，一直延伸到水里。\n妻子握紧你的手。山路尽头，驶来一辆亮着雾灯的车。",
+      title,
+      "敲击声停了。你们四个人赶到车边，只剩地上的两行轮印，一直延伸到水里。\n妻子握紧你的手。山路尽头，驶来一辆亮着雾灯的车。" +
+        echo,
       [
         ["重玩", start],
         ["返回标题", () => change("home")],
       ],
     );
+  }
+  const title = good ? "结局一　·　四人归途" : "结局二　·　第五位乘客";
+  archive.recordEnding(good ? "e1" : "e2", title, ctx);
   dialog(
-    good ? "结局一　·　四人归途" : "结局二　·　第五位乘客",
-    good
+    title,
+    (good
       ? "你用指节敲响木栏。岸上传来两声清脆的回应。\n“小满在我这儿！”妻子冲你挥手。你退回岸上，一家四口连夜离开了雨湖。\n第二天，女儿发现航拍录像的最后一帧，那只眼睛还在看着公路。"
-      : "“爸爸在这儿。”\n湖面安静了。妻子发来消息，说两个孩子早就坐进了车里。\n回程时，后排的小满睡得很熟。后备厢里，有个一模一样的声音问你，怎么不开灯。",
+      : "“爸爸在这儿。”\n湖面安静了。妻子发来消息，说两个孩子早就坐进了车里。\n回程时，后排的小满睡得很熟。后备厢里，有个一模一样的声音问你，怎么不开灯。") +
+      echo,
     [
       ["重玩序章", start],
       ["返回标题", () => change("home")],
@@ -1281,8 +1327,10 @@ function change(next) {
   if ($("pack")) $("pack").hidden = true;
   if ($("paths")) $("paths").hidden = true;
   clearObserve();
+  if (next !== "dialog") sound.stopVoice();
   mode = next;
   $("diary").hidden = true;
+  if ($("echoes")) $("echoes").hidden = true;
   $("book").hidden = true;
   $("book").open = false;
   view.disturbed = false;
@@ -1430,6 +1478,7 @@ function buttons() {
 function lamp() {
   if (flying() || mode !== "play") return;
   light.visible = !light.visible;
+  sound.playSwitch(light.visible);
   refresh();
 }
 function phone() {
@@ -1484,6 +1533,7 @@ function shoot() {
       thumb.height,
     );
   const before = Object.keys(collection).length;
+  sound.playShutter();
   collect(thumb);
   photo = thumb.toDataURL("image/jpeg", 0.91);
   roll.push({ src: photo, label: describe() });
@@ -1601,8 +1651,20 @@ function showMoments() {
     $("entries").append(p);
   }
 }
+function showEchoes() {
+  const box = $("echoes");
+  if (!box) return;
+  const lines = archive.composeMemoryLines(echoCtx());
+  box.hidden = !lines.length;
+  if (!lines.length) return;
+  box.open = false;
+  box.firstElementChild.textContent = "记忆回响　" + lines.length + " 处";
+  box.lastElementChild.textContent = lines.join("\n");
+}
 function journal() {
   if (mode !== "play") return;
+  sound.playPageTurn();
+  archive.syncStamps(echoCtx());
   dialog(
     "手机　/　调查记录",
     notes.filter(Boolean).join("\n") ||
@@ -1613,6 +1675,7 @@ function journal() {
   showPhoto();
   showMoments();
   diary();
+  showEchoes();
   notebook();
   modal.dataset.journal = "yes";
 }
@@ -1632,6 +1695,7 @@ function pause() {
         : "进度已保存在当前浏览器。"),
     [
       ["继续", () => play()],
+      ["往日手记", () => openArchive(false)],
       [
         muted ? "开启声音" : "静音",
         () => {
@@ -1735,6 +1799,16 @@ $("atmo").onclick = (e) => {
         ? "已切换弱化指引：仅靠环境细节、手机地图与声音自主探索。"
         : "已恢复标准指引。",
     );
+  } else if (b.dataset.music !== undefined) {
+    sound.setMusic(!sound.music);
+    syncAtmo();
+    save();
+    observe(sound.music ? "已开启雨湖轻配乐。" : "已关闭轻配乐，仅保留纯粹自然雨声。");
+  } else if (b.dataset.voice !== undefined) {
+    sound.setVoice(!sound.voice);
+    syncAtmo();
+    save();
+    observe(sound.voice ? "已开启中文语音朗读（随对白触发）。" : "已关闭中文语音朗读。");
   }
 };
 $("phone").onclick = phone;

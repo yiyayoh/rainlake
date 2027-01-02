@@ -304,7 +304,10 @@ export class Soundscape {
     this.noiseBuf = null;
     this.noiseBufR = null;
     this.spatial = true;
+    this.music = true;
+    this.voice = false;
     this.muted = false;
+    this.nextNoteAt = 0;
     this.targetMaster = 0;
     this.state = {
       key: "home",
@@ -313,6 +316,8 @@ export class Soundscape {
       surface: ACOUSTIC_PROFILES.home.surface,
       indoor: false,
       spatial: true,
+      music: true,
+      voice: false,
       panOffset: 0,
       lakePan: ACOUSTIC_PROFILES.home.lakePan,
       lakeDist: ACOUSTIC_PROFILES.home.lakeDist,
@@ -330,13 +335,28 @@ export class Soundscape {
     if (this.envProvider) this.update(this.envProvider());
   }
 
+  setMusic(enabled) {
+    this.music = Boolean(enabled);
+    this.state.music = this.music;
+  }
+
+  setVoice(enabled) {
+    this.voice = Boolean(enabled);
+    this.state.voice = this.voice;
+    if (!this.voice) this.stopVoice();
+  }
+
   exportState() {
-    return { spatial: this.spatial };
+    return { spatial: this.spatial, music: this.music, voice: this.voice };
   }
 
   loadState(saved) {
     this.spatial = saved && typeof saved.spatial === "boolean" ? saved.spatial : true;
+    this.music = saved && typeof saved.music === "boolean" ? saved.music : true;
+    this.voice = saved && typeof saved.voice === "boolean" ? saved.voice : false;
     this.state.spatial = this.spatial;
+    this.state.music = this.music;
+    this.state.voice = this.voice;
   }
 
   setMuted(flag) {
@@ -527,6 +547,7 @@ export class Soundscape {
       const env = this.envProvider();
       this.update(env);
       this.spawnRaindrop(env);
+      this.tickAmbientMusic(env);
     }, 145);
   }
 
@@ -563,6 +584,8 @@ export class Soundscape {
       surface: prof.surface,
       indoor: prof.indoor,
       spatial: this.spatial,
+      music: this.music,
+      voice: this.voice,
       panOffset: Math.round(panOffset * 100) / 100,
       lakePan: Math.round(effectiveLakePan * 100) / 100,
       lakeDist: prof.lakeDist,
@@ -978,6 +1001,139 @@ export class Soundscape {
       o.start(t + idx * 0.065);
       o.stop(t + idx * 0.065 + 0.15);
     });
+  }
+
+  tickAmbientMusic(env) {
+    if (
+      !this.music ||
+      !this.ctx ||
+      !this.master ||
+      this.muted ||
+      this.ctx.state !== "running" ||
+      this.targetMaster <= 0.1
+    )
+      return;
+    // Fade out musical notes during intense storm or deep-night disturbance so silence dominates
+    if ((env?.phase || 0) >= 2.3 || env?.disturbed || env?.key === "aerial") return;
+    const now = this.ctx.currentTime;
+    if (now < this.nextNoteAt) return;
+    this.nextNoteAt = now + 6.8 + Math.random() * 5.2;
+
+    // Gentle D-Dorian felt-piano dyad (ultra-restrained cinema atmosphere)
+    const scale = [146.83, 220.0, 261.63, 293.66, 329.63, 349.23, 440.0, 523.25];
+    const root = scale[Math.floor(Math.random() * 4)];
+    const upper = scale[3 + Math.floor(Math.random() * 5)];
+    const width = this.spatial ? 1 : 0.25;
+    for (const [idx, freq] of [root, upper].entries()) {
+      const osc = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      const pan = this.ctx.createStereoPanner();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      lp.type = "lowpass";
+      lp.frequency.value = 640;
+      pan.pan.value = (idx === 0 ? -0.32 : 0.32) * width;
+      const t0 = now + idx * 0.28;
+      const peak = (idx === 0 ? 0.026 : 0.018) * (1 - (env?.phase || 0) * 0.22);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(Math.max(0.004, peak), t0 + 0.45);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.2);
+      osc.connect(lp).connect(g).connect(pan).connect(this.master);
+      osc.start(t0);
+      osc.stop(t0 + 4.35);
+    }
+  }
+
+  playShutter() {
+    if (!this.ctx || !this.master || !this.noiseBuf || this.muted || this.ctx.state !== "running")
+      return;
+    const t = this.ctx.currentTime;
+    for (const [dt, f, amp] of [
+      [0, 2600, 0.2],
+      [0.055, 1650, 0.14],
+    ]) {
+      const src = this.ctx.createBufferSource();
+      const bp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      src.buffer = this.noiseBuf;
+      bp.type = "bandpass";
+      bp.frequency.value = f;
+      bp.Q.value = 2.4;
+      g.gain.setValueAtTime(0.001, t + dt);
+      g.gain.linearRampToValueAtTime(amp, t + dt + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dt + 0.036);
+      src.connect(bp).connect(g).connect(this.master);
+      src.start(t + dt, Math.random(), 0.045);
+    }
+  }
+
+  playSwitch(on = true) {
+    if (!this.ctx || !this.master || this.muted || this.ctx.state !== "running") return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(on ? 920 : 640, t);
+    o.frequency.exponentialRampToValueAtTime(on ? 1280 : 420, t + 0.028);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.09, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.035);
+    o.connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + 0.04);
+  }
+
+  playPageTurn() {
+    if (!this.ctx || !this.master || !this.noiseBuf || this.muted || this.ctx.state !== "running")
+      return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    const bp = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    src.buffer = this.noiseBuf;
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1100, t);
+    bp.frequency.exponentialRampToValueAtTime(2200, t + 0.14);
+    bp.Q.value = 1.6;
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.11, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.16);
+    src.connect(bp).connect(g).connect(this.master);
+    src.start(t, Math.random(), 0.18);
+  }
+
+  speak(speaker, text) {
+    if (!this.voice || this.muted || typeof window === "undefined" || !window.speechSynthesis)
+      return;
+    try {
+      window.speechSynthesis.cancel();
+      const clean = String(text || "").replace(/[「」『』“”]/g, "").slice(0, 260);
+      if (!clean.trim()) return;
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = "zh-CN";
+      u.rate = 0.94;
+      const s = String(speaker || "");
+      u.pitch = s.includes("小满")
+        ? 1.16
+        : s.includes("宁溪") || s.includes("女儿")
+          ? 1.08
+          : s.includes("林岚") || s.includes("妻子")
+            ? 1.04
+            : 0.95;
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const zh = voices.find((v) => /zh[-_]CN/i.test(v.lang)) || voices.find((v) => /zh/i.test(v.lang));
+      if (zh) u.voice = zh;
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  stopVoice() {
+    try {
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {}
   }
 
   getState() {

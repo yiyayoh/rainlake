@@ -846,10 +846,20 @@
       #diary summary {
         cursor: pointer;
       }
-      #diary p {
+      #diary p,
+      #echoes p {
         white-space: pre-line;
         line-height: 1.9;
         color: #fff7e5;
+      }
+      #echoes {
+        border-top: 1px solid #d8b57444;
+        padding: 10px 0;
+        font-size: 14px;
+        color: #ecd5a9;
+      }
+      #echoes summary {
+        cursor: pointer;
       }
       @media (max-height: 500px) {
         #detour {
@@ -1912,6 +1922,9 @@
           <span class="atmo-label">指引</span>
           <button data-guide="standard" aria-pressed="true">标准</button>
           <button data-guide="minimal" aria-pressed="false">弱化</button>
+          <span class="atmo-label" style="margin-left:4px">声音</span>
+          <button data-music="toggle" aria-pressed="true">配乐</button>
+          <button data-voice="toggle" aria-pressed="false">朗读</button>
         </div>
       </div>
       <aside id="handset" aria-label="智能手机" hidden></aside>
@@ -1937,9 +1950,10 @@
       <div>
         <button id="start" class="primary" disabled>正在入营</button>
         <button id="resume" hidden>继续</button>
+        <button id="archiveBtn">往日手记</button>
       </div>
       <div id="foot">
-        <span>耳机体验更佳　·　含短暂闪光</span><span>V 1.4</span>
+        <span>耳机体验更佳　·　含短暂闪光</span><span>V 1.5</span>
       </div>
     </section>
     <section id="film" hidden>
@@ -1966,6 +1980,10 @@
           </div>
         </div>
         <details id="diary" hidden>
+          <summary></summary>
+          <p></p>
+        </details>
+        <details id="echoes" hidden>
           <summary></summary>
           <p></p>
         </details>
