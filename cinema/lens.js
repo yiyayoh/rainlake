@@ -17,6 +17,14 @@ import oldpier from "./oldpier.png";
 import road from "./road.png";
 import steps from "./steps.png";
 import woods from "./woods.png";
+import dock_back from "./dock_back.png";
+import dock_night from "./dock_night.png";
+import oldpier_back from "./oldpier_back.png";
+import road_back from "./road_back.png";
+import road_night from "./road_night.png";
+import woods_back from "./woods_back.png";
+import overlook from "./overlook.png";
+import pavilion from "./pavilion.png";
 
 const urls = {
   inside,
@@ -37,6 +45,14 @@ const urls = {
   road,
   steps,
   woods,
+  dock_back,
+  dock_night,
+  oldpier_back,
+  road_back,
+  road_night,
+  woods_back,
+  overlook,
+  pavilion,
 };
 const scenes = {
   inside: {
@@ -188,6 +204,7 @@ const scenes = {
   dock: {
     focus: [0.5, 0.5],
     portraitFocus: [0.5, 0.52],
+    nightKey: "dock_night",
     light: [0.277, 0.675],
     farLight: [0.558, 0.445],
     pond: [0.76, 0.52, 0.99, 0.95],
@@ -395,6 +412,7 @@ const scenes = {
   road: {
     focus: [0.5, 0.52],
     portraitFocus: [0.48, 0.52],
+    nightKey: "road_night",
     farLight: [0.415, 0.39],
     pond: [0.02, 0.54, 0.34, 0.74],
     mist: [0.06, 0.14, 0.56, 0.44],
@@ -451,6 +469,149 @@ const scenes = {
     ],
     wetZones: [[0.26, 0.58, 0.74, 0.98, "ground"]],
   },
+  dock_back: {
+    focus: [0.54, 0.52],
+    portraitFocus: [0.56, 0.52],
+    light: [0.68, 0.56],
+    farLight: [0.41, 0.64],
+    pond: [0.02, 0.48, 0.38, 0.96],
+    mist: [0.04, 0.18, 0.52, 0.44],
+    lakeside: true,
+    skyBand: [0.0, 0.34],
+    water: {
+      horizonY: 0.46,
+      nearY: 0.96,
+      deep: true,
+      polys: [
+        [
+          [0.0, 0.46],
+          [0.36, 0.46],
+          [0.38, 0.96],
+          [0.0, 0.96],
+        ],
+      ],
+    },
+    wetZones: [[0.38, 0.62, 0.88, 0.96, "wood"]],
+  },
+  oldpier_back: {
+    focus: [0.5, 0.52],
+    portraitFocus: [0.5, 0.52],
+    pond: [0.02, 0.44, 0.28, 0.95],
+    pondLeft: [0.76, 0.56, 0.98, 0.95],
+    mist: [0.06, 0.12, 0.72, 0.38],
+    lakeside: true,
+    skyBand: [0.0, 0.32],
+    water: {
+      horizonY: 0.42,
+      nearY: 0.96,
+      deep: true,
+      polys: [
+        [
+          [0.0, 0.42],
+          [0.24, 0.42],
+          [0.28, 0.96],
+          [0.0, 0.96],
+        ],
+        [
+          [0.74, 0.58],
+          [1.0, 0.58],
+          [1.0, 0.96],
+          [0.78, 0.96],
+        ],
+      ],
+    },
+    wetZones: [[0.26, 0.54, 0.76, 0.96, "wood"]],
+  },
+  road_back: {
+    focus: [0.5, 0.52],
+    portraitFocus: [0.52, 0.52],
+    farLight: [0.51, 0.42],
+    pond: [0.64, 0.52, 0.98, 0.74],
+    mist: [0.46, 0.14, 0.96, 0.44],
+    lakeside: true,
+    skyBand: [0.0, 0.34],
+    water: {
+      horizonY: 0.51,
+      nearY: 0.78,
+      deep: true,
+      polys: [
+        [
+          [0.64, 0.51],
+          [1.0, 0.51],
+          [1.0, 0.78],
+          [0.72, 0.68],
+          [0.64, 0.58],
+        ],
+      ],
+    },
+    wetZones: [[0.18, 0.54, 0.84, 0.98, "ground"]],
+  },
+  woods_back: {
+    focus: [0.5, 0.52],
+    portraitFocus: [0.5, 0.52],
+    mist: [0.24, 0.14, 0.78, 0.5],
+    skyBand: [0.0, 0.28],
+    drips: [
+      [380, 140, 4.1],
+      [960, 160, 5.0],
+      [1340, 175, 3.8],
+    ],
+    wetZones: [[0.26, 0.58, 0.74, 0.98, "ground"]],
+  },
+  overlook: {
+    focus: [0.52, 0.48],
+    portraitFocus: [0.54, 0.48],
+    farLight: [0.462, 0.556],
+    pond: [0.48, 0.34, 0.99, 0.72],
+    mist: [0.08, 0.16, 0.96, 0.44],
+    lakeside: true,
+    skyBand: [0.0, 0.32],
+    water: {
+      horizonY: 0.34,
+      nearY: 0.74,
+      deep: true,
+      polys: [
+        [
+          [0.44, 0.34],
+          [1.0, 0.34],
+          [1.0, 0.74],
+          [0.82, 0.74],
+          [0.52, 0.59],
+          [0.44, 0.48],
+        ],
+      ],
+    },
+    wetZones: [[0.06, 0.62, 0.88, 0.98, "ground"]],
+  },
+  pavilion: {
+    focus: [0.52, 0.5],
+    portraitFocus: [0.54, 0.5],
+    pond: [0.46, 0.48, 0.82, 0.62],
+    mist: [0.44, 0.24, 0.94, 0.46],
+    shelter: 0.38,
+    skyBand: [0.22, 0.44],
+    water: {
+      horizonY: 0.47,
+      nearY: 0.63,
+      polys: [
+        [
+          [0.44, 0.47],
+          [0.84, 0.47],
+          [0.84, 0.63],
+          [0.44, 0.63],
+        ],
+      ],
+    },
+    drips: [
+      [540, 260, 3.6],
+      [790, 245, 4.4],
+      [1040, 228, 3.9],
+      [1290, 212, 4.8],
+    ],
+    wetZones: [[0.18, 0.68, 0.86, 0.98, "ground"]],
+  },
+  dock_night: { focus: [0.5, 0.5], portraitFocus: [0.5, 0.52] },
+  road_night: { focus: [0.5, 0.52], portraitFocus: [0.48, 0.52] },
   aerial: { focus: [0.5, 0.5], portraitFocus: [0.5, 0.5] },
 };
 
@@ -721,7 +882,17 @@ export class Camera {
         !(u < 0.76 && u > 0.2 && v > 0.51);
     } else if (
       sc?.water?.polys?.length &&
-      ["shallow", "bank", "pilot", "supper", "oldpier", "road"].includes(this.key)
+      [
+        "shallow",
+        "bank",
+        "pilot",
+        "supper",
+        "oldpier",
+        "road",
+        "dock_back",
+        "oldpier_back",
+        "road_back",
+      ].includes(this.key)
     ) {
       hit = sc.water.polys.some((poly) => this.pointInPoly(u, v, poly));
     }
@@ -1067,13 +1238,14 @@ export class Camera {
       g.restore();
     }
   }
-  drawGrade(g, w, h, sc) {
+  drawGrade(g, w, h, sc, nightBlend = 0) {
     const p = this.phase;
-    const stormDark = this.storm * (sc.indoor ? 0.035 : 0.075);
+    const damp = 1 - nightBlend * 0.62;
+    const stormDark = this.storm * (sc.indoor ? 0.035 : 0.075) * damp;
     const flashLift = this.flash * (sc.indoor ? 0.16 : 0.48);
     const duskPeak = clamp(1 - Math.abs(p - 1), 0, 1);
-    const night = clamp((p - 0.6) / 1.4, 0, 1);
-    const deep = clamp((p - 1.8) / 1.2, 0, 1);
+    const night = clamp((p - 0.6) / 1.4, 0, 1) * damp;
+    const deep = clamp((p - 1.8) / 1.2, 0, 1) * damp;
 
     // 1. Multiply shadow crush for authentic, crisp cinema night tones (preserves detail)
     const multA = clamp(
@@ -1282,8 +1454,22 @@ export class Camera {
     );
     this.updateLightning(t, drone);
 
+    let nightBlend = 0;
+    if (!drone && sc.nightKey && this.phase > 1.05) {
+      ensureScene(sc.nightKey);
+      const nim = images[sc.nightKey];
+      if (nim?.naturalWidth) {
+        nightBlend = clamp((this.phase - 1.05) / 1.55, 0, 1);
+        g.save();
+        g.globalAlpha = nightBlend;
+        g.drawImage(nim, ox, oy, iw, ih);
+        g.restore();
+      }
+    }
+    this.nightBlend = nightBlend;
+
     if (drone) {
-      if (this.phase > 0.02) this.drawGrade(g, w, h, sc);
+      if (this.phase > 0.02) this.drawGrade(g, w, h, sc, 0);
       below(g, this.lakeTime, drone, this, {
         phase: this.phase,
         storm: this.storm,
@@ -1292,7 +1478,7 @@ export class Camera {
       this.sonar(t, drone);
     } else {
       // Base atmospheric day-night grading first so world lights carve out darkness
-      this.drawGrade(g, w, h, sc);
+      this.drawGrade(g, w, h, sc, nightBlend);
 
       g.save();
       g.translate(ox, oy);
@@ -1410,6 +1596,7 @@ export class Camera {
         if (key === "home" && (b > 0.55 || (b < 0.23 && a < 0.55))) return true;
         if (key === "supper" && b > 0.64) return true;
         if (key === "tent" && b > 0.51) return true;
+        if (key === "pavilion" && (b < 0.28 || b > 0.65 || a < 0.38 || a > 0.86)) return true;
         if (key === "shore" && near && a > 0.17 && a < 0.88) return true;
         return shelter && a < shelter + (near ? 0.04 : 0);
       };

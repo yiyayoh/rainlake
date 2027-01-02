@@ -279,6 +279,107 @@ export const ACOUSTIC_PROFILES = {
     enclosure: 0.05,
     baseFx: 0.5,
   },
+  dock_back: {
+    label: "栈桥回望 · 湿木板 · 营地暖灯在前方",
+    space: "outdoor",
+    surface: "wood",
+    indoor: false,
+    alreadyReversed: true,
+    rainFreq: 2260,
+    rainGain: 1.02,
+    lakeL: 0.92,
+    lakeR: 0.72,
+    lakePan: -0.22,
+    lakeDist: 0.14,
+    deepWeight: 0.64,
+    dropKind: "water",
+    enclosure: 0.02,
+    baseFx: 0.54,
+    hearth: { pan: 0.24, level: 0.08 },
+  },
+  oldpier_back: {
+    label: "废弃码头回望 · 朽木栈板 · 雾林石阶",
+    space: "outdoor",
+    surface: "wood",
+    indoor: false,
+    alreadyReversed: true,
+    rainFreq: 2180,
+    rainGain: 1.0,
+    lakeL: 0.82,
+    lakeR: 0.78,
+    lakePan: -0.08,
+    lakeDist: 0.16,
+    deepWeight: 0.58,
+    dropKind: "water",
+    enclosure: 0.02,
+    baseFx: 0.5,
+  },
+  road_back: {
+    label: "环湖公路回望 · 湿沥青 · 右侧湖湾",
+    space: "outdoor",
+    surface: "asphalt",
+    indoor: false,
+    alreadyReversed: true,
+    rainFreq: 1940,
+    rainGain: 1.0,
+    lakeL: 0.18,
+    lakeR: 0.64,
+    lakePan: 0.58,
+    lakeDist: 0.34,
+    deepWeight: 0.36,
+    dropKind: "water",
+    enclosure: 0.02,
+    baseFx: 0.5,
+  },
+  woods_back: {
+    label: "山林回望 · 泥泞松针 · 林口微光",
+    space: "outdoor",
+    surface: "pine",
+    indoor: false,
+    alreadyReversed: true,
+    rainFreq: 1580,
+    rainGain: 0.92,
+    lakeL: 0.14,
+    lakeR: 0.14,
+    lakePan: 0.0,
+    lakeDist: 0.78,
+    deepWeight: 0.1,
+    dropKind: "foliage",
+    enclosure: 0.04,
+    baseFx: 0.5,
+  },
+  overlook: {
+    label: "山腰观湖台 · 湿石护墙 · 高处山风",
+    space: "outdoor",
+    surface: "stone",
+    indoor: false,
+    rainFreq: 2050,
+    rainGain: 0.96,
+    lakeL: 0.24,
+    lakeR: 0.42,
+    lakePan: 0.28,
+    lakeDist: 0.72,
+    deepWeight: 0.32,
+    dropKind: "foliage",
+    enclosure: 0.01,
+    baseFx: 0.52,
+  },
+  pavilion: {
+    label: "旧避雨亭 · 青瓦雨声 · 半封闭回响",
+    space: "sheltered",
+    surface: "stone",
+    indoor: false,
+    rainFreq: 890,
+    rainGain: 0.88,
+    lakeL: 0.26,
+    lakeR: 0.32,
+    lakePan: 0.12,
+    lakeDist: 0.52,
+    deepWeight: 0.18,
+    dropKind: "tile",
+    enclosure: 0.17,
+    baseFx: 0.52,
+  },
   aerial: {
     label: "高空航拍 · 强风切变 · 湖面远声",
     space: "aerial",
@@ -560,7 +661,7 @@ export class Soundscape {
     const fx = env?.fx ?? prof.baseFx;
     const disturbed = Boolean(env?.disturbed);
     const lookBack = Boolean(env?.lookBack);
-    const flip = lookBack ? -1 : 1;
+    const flip = lookBack && !prof.alreadyReversed ? -1 : 1;
     const width = this.spatial ? 1 : 0.24;
 
     // Camera horizontal panning smoothly rotates the stereo field; lookBack flips L/R
@@ -642,8 +743,9 @@ export class Soundscape {
     n.lakeFilterR.frequency.setTargetAtTime(distCutoff * 1.07, t, 0.35);
     const panTilt = clamp(panOffset * 0.42, -0.4, 0.4);
     const stormScale = 1 + storm * 0.28;
-    const baseL = lookBack ? prof.lakeR : prof.lakeL;
-    const baseR = lookBack ? prof.lakeL : prof.lakeR;
+    const swap = lookBack && !prof.alreadyReversed;
+    const baseL = swap ? prof.lakeR : prof.lakeL;
+    const baseR = swap ? prof.lakeL : prof.lakeR;
     const leftWeight = clamp(baseL * (1 - panTilt), 0.02, 1.15);
     const rightWeight = clamp(baseR * (1 + panTilt), 0.02, 1.15);
     n.lakeMixL.gain.setTargetAtTime(leftWeight * stormScale * 0.65, t, 0.4);
@@ -710,6 +812,13 @@ export class Soundscape {
       q = 6.2;
       dur = 0.052;
       amp = prof.indoor ? 0.34 : 0.44;
+    } else if (prof.dropKind === "tile") {
+      // Crisp hollow ceramic pavilion roof-tile rain pattering
+      fStart = 680 + Math.random() * 980;
+      fEnd = 360;
+      q = 4.6;
+      dur = 0.062;
+      amp = 0.46;
     } else if (prof.dropKind === "foliage") {
       fStart = 950 + Math.random() * 1900;
       fEnd = 520;

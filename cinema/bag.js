@@ -62,11 +62,12 @@ export const ITEMS = {
     name: "防雨松脂火绒",
     crafted: true,
     desc: "将干松脂碎屑压进铜盒火绒里制成的防雨引火包。哪怕山雨打湿地面，也能稳稳擦出暖光。",
-    useScenes: ["home", "tent", "oldpier"],
+    useScenes: ["home", "tent", "oldpier", "pavilion"],
     useResult: {
       home: "你把防雨松脂火绒收进天幕下的干燥铁盒，备作夜里生火取暖。",
       tent: "你把防雨松脂火绒放进帐门提灯旁的收纳袋里，夜雨再大也有个踏实备手。",
       oldpier: "你在朽木桩背风处试擦了一下，一点温热橘星亮起又很快在湖风里收住。",
+      pavilion: "你在青瓦亭内干燥的石凳旁试擦出一点暖星，松脂微香散在雨气里。",
     },
   },
   lens_wrap: {
@@ -74,11 +75,12 @@ export const ITEMS = {
     name: "防雾擦镜包",
     crafted: true,
     desc: "用防潮油布包妥的超细擦镜布，能在暴雨里随时擦净玻璃水雾、反光镜面或手机镜头。",
-    useScenes: ["road", "cabin", "car"],
+    useScenes: ["road", "cabin", "car", "overlook"],
     useResult: {
       road: "你擦净了路边反光镜上的水珠——镜面顿时透亮，远远映出身后弯道与雾蒙蒙的湖面。",
       cabin: "你顺手把前挡玻璃内侧的水汽抹净了一大片，外头营地的暖灯轮廓立刻清晰起来。",
       car: "你仔细擦干了后视镜与车窗上的雨膜，湿滑的山路边界清晰了许多。",
+      overlook: "你把手机镜头上的细雨雾擦得干干净净，远处湖湾与营地那点暖灯顿时清晰分明。",
     },
   },
   trail_marker: {

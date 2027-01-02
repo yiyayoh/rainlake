@@ -98,13 +98,15 @@ const DEFAULT_CALLS = [
 ];
 
 const MAP_PINS = [
-  { id: "road", label: "环湖公路", x: 18, y: 12 },
-  { id: "car", label: "汽车", x: 24, y: 27 },
-  { id: "steps", label: "旧石阶", x: 74, y: 18 },
-  { id: "woods", label: "山林深处", x: 82, y: 36 },
-  { id: "tent", label: "帐篷", x: 30, y: 46 },
-  { id: "home", label: "餐桌", x: 52, y: 44 },
-  { id: "shore", label: "湖岸", x: 72, y: 58 },
+  { id: "overlook", label: "观湖台", x: 46, y: 10 },
+  { id: "road", label: "环湖公路", x: 18, y: 16 },
+  { id: "car", label: "汽车", x: 24, y: 31 },
+  { id: "pavilion", label: "避雨亭", x: 66, y: 14 },
+  { id: "steps", label: "旧石阶", x: 76, y: 27 },
+  { id: "woods", label: "山林深处", x: 84, y: 42 },
+  { id: "tent", label: "帐篷", x: 28, y: 48 },
+  { id: "home", label: "餐桌", x: 52, y: 46 },
+  { id: "shore", label: "湖岸", x: 72, y: 60 },
   { id: "dock", label: "栈桥", x: 50, y: 74 },
   { id: "oldpier", label: "废弃码头", x: 78, y: 80 },
 ];
@@ -242,8 +244,9 @@ export class Smartphone {
     const place = this.api.getPlace();
     const step = this.api.getStep();
     let bars = 2;
-    if (["dock", "shore", "bank", "shallow", "trail", "oldpier", "woods", "steps"].includes(place))
+    if (["dock", "shore", "bank", "shallow", "trail", "oldpier", "woods", "steps", "pavilion"].includes(place))
       bars -= 1;
+    if (place === "overlook") bars += 1;
     if (phase >= 1.8 || storm >= 1.5 || step >= 3) bars -= 1;
     if (phase >= 2.6 && storm >= 1.5) bars = 0;
     bars = clamp(bars, 0, 3);

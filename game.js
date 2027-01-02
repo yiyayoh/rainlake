@@ -37,12 +37,22 @@ const wildLocations = {
   road: "环湖公路",
   steps: "旧石阶",
   woods: "山林深处",
+  overlook: "山腰观湖台",
+  pavilion: "旧避雨亭",
 };
 const wildAnchor = {
   oldpier: "dock",
   road: "car",
   steps: "dock",
   woods: "tent",
+  overlook: "car",
+  pavilion: "dock",
+};
+const BACK_VIEWS = {
+  dock: "dock_back",
+  oldpier: "oldpier_back",
+  road: "road_back",
+  woods: "woods_back",
 };
 const ROUTES = {
   car: [{ to: "road", label: "沿环湖公路走 ›", dir: 1 }],
@@ -52,10 +62,12 @@ const ROUTES = {
     { to: "woods", label: "深入山林 ›", dir: 1 },
   ],
   road: [
+    { to: "overlook", label: "登向山腰观湖台 ›", dir: 1 },
     { to: "steps", label: "沿旧石阶下行 ›", dir: 1 },
     { to: "car", label: "‹ 返回汽车", dir: -1 },
   ],
   steps: [
+    { to: "pavilion", label: "进旧避雨亭歇脚 ›", dir: 1 },
     { to: "oldpier", label: "走向废弃码头 ›", dir: 1 },
     { to: "woods", label: "拐进山林深处 ›", dir: 1 },
     { to: "road", label: "‹ 回到环湖公路", dir: -1 },
@@ -68,16 +80,26 @@ const ROUTES = {
     { to: "steps", label: "‹ 回到旧石阶", dir: -1 },
     { to: "tent", label: "‹ 穿回营地帐篷", dir: -1 },
   ],
+  overlook: [
+    { to: "pavilion", label: "下至旧避雨亭 ›", dir: 1 },
+    { to: "road", label: "‹ 回到环湖公路", dir: -1 },
+  ],
+  pavilion: [
+    { to: "overlook", label: "上行至观湖台 ›", dir: 1 },
+    { to: "steps", label: "‹ 返回旧石阶", dir: -1 },
+  ],
 };
 const LOOKBACK_NOTES = {
-  oldpier: "你回头望了一眼——雨幕后面，营地栈桥那盏暖黄马灯只剩一小点微光。",
-  road: "身后湿滑的沥青弯道隐在山雾里，路边凸面镜映出一小截空荡荡的公路。",
+  oldpier: "你转过身——破旧湿木板连回雾气弥漫的树林岸边，青苔石阶正隐在蕨草间。",
+  road: "你回头望向来路——岩壁转到左侧，湿滑弯道与右侧湖湾一直没入山雾。",
   steps: "青苔石阶向上没入浓雾杉林，刚才踩出的泥印很快被雨水冲淡了。",
-  woods: "回头只有重重叠叠的深色杉树干，好在风里还能听出湖面方向。",
+  woods: "你回头望向林口——笔直的杉木尽头，透过雾气隐约透出一点灰青色湖面天光。",
   car: "身后是进山那条积满水洼的碎石坡，雾气已经盖住了半截路灯。",
-  dock: "回头望向岸边，营地天幕下暖黄的灯光隔着雨帘显得很安稳。",
+  dock: "你转过身望向岸边——雨幕里，卡其色天幕与橘色小帐篷的暖光显得格外安稳。",
   shore: "身后天幕下飘来一阵热气，雨水正顺着帐篷边缘淅淅沥沥往下淌。",
   trail: "林径后方隐约能看见营地帐篷的一角暖光，再往前雾就更浓了。",
+  overlook: "身后是湿润的杉林山坡，雨水顺着石砌护墙边缘滴进草丛。",
+  pavilion: "亭后是密实的湿润杉木林，青瓦屋檐挡住了大半山雨，亭内格外安静。",
 };
 let audioTick = 0,
   wild = null,
@@ -104,6 +126,7 @@ window.__rainlakeExplore = () => ({
   wild,
   lookBack,
   guideMode,
+  nightBlend: Math.round((view.nightBlend || 0) * 100) / 100,
   bag: bag.exportState(),
   visitedWild: [...visitedWild],
 });
@@ -409,6 +432,27 @@ const observations = {
     [0.52, 0.44, 0.18, "杉林深处格外安静，只有高处枝叶积满雨水后一滴滴落进泥洼。"],
     [0.28, 0.4, 0.14, "旧木桩上的铁帽早已锈透，看不出原先刻的是路标还是水文编号。"],
   ],
+  dock_back: [
+    [0.64, 0.56, 0.18, "岸边天幕下亮着暖黄串灯，隔着雨帘看起来像一小块安稳的港湾。"],
+    [0.22, 0.58, 0.18, "左侧深青色湖面在细雨里轻轻起伏，远山被白雾压低了半截。"],
+  ],
+  oldpier_back: [
+    [0.64, 0.34, 0.16, "湿漉漉的蕨草间露出一截古老青苔石阶，顺着山坡通往密林深处。"],
+  ],
+  road_back: [
+    [0.52, 0.46, 0.16, "湿滑柏油路把远处孤零零的暖黄路灯拉成了一道细长的微光。"],
+  ],
+  woods_back: [
+    [0.56, 0.5, 0.15, "透过高大杉树林的缝隙，能远远望见林口外那一小片灰青色湖面。"],
+  ],
+  overlook: [
+    [0.46, 0.55, 0.12, "极远处的湖湾树影边，能看见营地天幕那一点小小又温暖的橘黄色灯光。"],
+    [0.72, 0.46, 0.2, "从半山腰俯瞰整片雨湖，墨青色水面大得几乎望不到尽头，山岚贴水流动。"],
+  ],
+  pavilion: [
+    [0.64, 0.52, 0.18, "躲在青瓦亭檐下听雨，雨水顺着瓦当连成水线滴落，亭外湖雾一片寂静。"],
+    [0.34, 0.72, 0.16, "旧木长椅靠里侧还是干的，走累了正好歇一口气。"],
+  ],
 };
 
 function observe(text) {
@@ -529,15 +573,33 @@ function walkTo(targetId, dir = 1) {
     save();
   }
 }
+function baseSceneKey() {
+  if (mode === "home") return "home";
+  if (flying()) return "aerial";
+  if (wild && wildLocations[wild]) return wild;
+  if (away) return corner()[0];
+  if (place === "home" && step >= 2 && step !== 6) return "supper";
+  if (place === "shore") {
+    if (step === 7 && turned) return "bank";
+    if ([3, 5].includes(step)) return step === 5 ? "dock" : "pilot";
+  }
+  return place;
+}
 function toggleLookBack() {
   if (mode !== "play" || flying() || camera || step === 7) return;
+  const base = baseSceneKey();
   lookBack = !lookBack;
-  view.pan(lookBack ? -120 : 120, 0);
+  const nextKey = backdrop();
+  if (view.key !== nextKey) {
+    view.set(nextKey, true, lookBack ? -1 : 1);
+  } else {
+    view.pan(lookBack ? -120 : 120, 0);
+  }
   sound.update(audioEnv());
   renderPaths();
   if (lookBack) {
     observe(
-      LOOKBACK_NOTES[view.key] ||
+      LOOKBACK_NOTES[base] ||
         "你回头张望了一眼身后的雨幕，风声与湖水的方向随之倒转。",
     );
   } else {
@@ -567,10 +629,11 @@ function renderPaths() {
     el.hidden = true;
     return;
   }
-  const routes = ROUTES[view.key] || [];
-  const canBack = Boolean(LOOKBACK_NOTES[view.key]);
+  const base = baseSceneKey();
+  const routes = ROUTES[base] || [];
+  const canBack = Boolean(LOOKBACK_NOTES[base]);
   const pickups =
-    guideMode === "standard" ? bag.scenePickups(view.key) : [];
+    guideMode === "standard" ? bag.scenePickups(base) : [];
   if (!routes.length && !canBack && !pickups.length) {
     el.hidden = true;
     return;
@@ -1135,16 +1198,9 @@ clip.onended = land;
 $("skip").onclick = land;
 
 function backdrop() {
-  if (mode === "home") return "home";
-  if (flying()) return "aerial";
-  if (wild && wildLocations[wild]) return wild;
-  if (away) return corner()[0];
-  if (place === "home" && step >= 2 && step !== 6) return "supper";
-  if (place === "shore") {
-    if (step === 7 && turned) return "bank";
-    if ([3, 5].includes(step)) return step === 5 ? "dock" : "pilot";
-  }
-  return place;
+  const base = baseSceneKey();
+  if (lookBack && BACK_VIEWS[base]) return BACK_VIEWS[base];
+  return base;
 }
 function align() {
   let name = backdrop();

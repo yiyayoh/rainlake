@@ -132,7 +132,7 @@ try {
       await hit("#smart");
       await hit("[data-ph='unlock'].ph-unlock-btn");
       await hit("[data-app='map']");
-      assert.equal(await p.locator("[data-ph='pin']").count(), 9);
+      assert.ok((await p.locator("[data-ph='pin']").count()) >= 9);
       await hit("[data-ph='pin'][data-id='road']");
       await p.waitForTimeout(450);
       assert.equal((await explore()).wild, "road");

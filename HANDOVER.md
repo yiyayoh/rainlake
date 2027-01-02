@@ -1,3 +1,22 @@
+# 雨湖序章 V1.6 交接
+
+本轮基于 V1.5 提交 8bd62d5，新增 8 幅 16:9 写实实景（总计 26 幅写实场景），上线真实反向视角「回头看」、核心纯风景独立深夜实拍底图平滑过渡，以及山腰观湖台与旧避雨亭两处新探索地点。保持原有主线、原片、分支与 `rainlake.cinema.5` / `rainlake.archive.1` 完全兼容。
+
+## 本轮做了什么
+
+1. **8 幅新写实实景入库与 WebP 编码**：`dock_back`、`oldpier_back`、`road_back`、`woods_back`（4 张 180° 实景反向视角）、`dock_night`、`road_night`（2 张机位严格对齐的独立深夜暴雨实拍图）、`overlook`（山腰观湖台）、`pavilion`（雨湖旧避雨亭），均标准化为 1672×941 PNG 与 `cwebp -q 94` 运行副本。
+2. **真实反向「回头看」与独立深夜实拍过渡（`cinema/lens.js` + `cinema/audio.js` + `game.js`）**：`BACK_VIEWS` 将 `dock`/`oldpier`/`road`/`woods` 的「回头看」升级为真实反向实景切换并自动对齐空间声场；`Camera.draw` 为含 `nightKey` 的纯风景点在入夜→深夜平滑叠化独立深夜实拍底图并按比例衰减叠加压暗，避免夜景发闷。
+3. **两处新地点与 11 地标手机地图（`cinema/lens.js` + `cinema/audio.js` + `cinema/phone.js` + `cinema/bag.js`）**：接入 `overlook`（高处山风、远望营地暖灯）与 `pavilion`（新增 `tile` 青瓦屋檐雨滴声与半封闭木亭回响），升级手机离线地图至 11 地标并扩展背包组合装备使用场景；修正竖屏 390×844 下 `#observe` 与两行路径栏的纵向避让。
+
+## 关键文件与验收
+
+- 核心改动：`cinema/lens.js`、`cinema/audio.js`、`cinema/phone.js`、`cinema/bag.js`、`game.js`、`index.html`、`package.json`、`v14.test.mjs`、`v16.test.mjs`、8 组新 PNG 与 WebP 资源、`README.md`、`HANDOVER.md`、`GEMINI_HANDOVER.md`。
+- 单文件产物：`play.html` 与 `docs/index.html` 逐字节一致（`23,040,716` 字节，SHA-256：`FC954218EA1DA666BB04B6FD3F20E9472BEB4EC76A6CF2BC64B670F8D89731FE`）。
+- 自动化回归：`npm test` 依次运行全部 10 套离线 Chrome 回归（`test.mjs`、`camera.test.mjs`、`day.test.mjs`、`v10`–`v16.test.mjs`，全部退出码 `0`）。
+- 无剧透实机图位于 `shots/v16/`（`dock-back1440.jpg`、`dock-night1440.jpg`、`road-night1440.jpg`、`overlook1440.jpg`、`pavilion1440.jpg`、`overlook-mobile390.jpg`）。
+
+---
+
 # 雨湖序章 V1.5 交接
 
 本轮基于 V1.4 提交 bfb7a99，完成 V1.0–V1.5 全路线图收官打磨。保持原 14 幅 + V1.4 新增 4 幅共 18 幅写实场景、原片、剧情分支与旧存档键 `rainlake.cinema.5` 完全兼容。对外报告和截图仅限标题页档案、开场营地与调查记录。
