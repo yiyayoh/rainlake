@@ -1,10 +1,10 @@
 {
   "name": "rainlake",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test.mjs && node camera.test.mjs && node day.test.mjs && node v10.test.mjs && node v11.test.mjs && node v12.test.mjs && node v13.test.mjs && node v14.test.mjs && node v15.test.mjs && node v16.test.mjs",
+    "test": "node test.mjs && node camera.test.mjs && node day.test.mjs && node v10.test.mjs && node v11.test.mjs && node v12.test.mjs && node v13.test.mjs && node v14.test.mjs && node v15.test.mjs && node v16.test.mjs && node v17.test.mjs",
     "encode": "node encode.mjs"
   },
   "dependencies": {

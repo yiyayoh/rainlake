@@ -105,8 +105,29 @@ let audioTick = 0,
   wild = null,
   lookBack = false,
   guideMode = "standard",
+  cinemaView = false,
   visitedWild = [],
   packOpen = false;
+const inertia = { vx: 0, vy: 0 };
+let lastTap = null;
+function stopInertia() {
+  inertia.vx = 0;
+  inertia.vy = 0;
+}
+function setCinemaView(on) {
+  if (mode !== "play" || flying() || camera) {
+    cinemaView = false;
+  } else {
+    cinemaView = Boolean(on);
+    if (cinemaView) {
+      atmoOpen = false;
+      packOpen = false;
+      handset.close();
+      stopInertia();
+    }
+  }
+  refresh();
+}
 function audioEnv() {
   return {
     key: view.key,
@@ -126,6 +147,12 @@ window.__rainlakeExplore = () => ({
   wild,
   lookBack,
   guideMode,
+  cinemaView,
+  muted,
+  zoom: Math.round(view.zoom * 1000) / 1000,
+  beam: view.beam.map((n) => Math.round(n * 1000) / 1000),
+  beamTarget: view.beamTarget.map((n) => Math.round(n * 1000) / 1000),
+  hasClearSpot: Boolean(view.clearSpot),
   nightBlend: Math.round((view.nightBlend || 0) * 100) / 100,
   bag: bag.exportState(),
   visitedWild: [...visitedWild],
@@ -182,6 +209,8 @@ function syncAtmo() {
   if (mb) mb.setAttribute("aria-pressed", String(sound.music));
   const vb = box.querySelector("[data-voice]");
   if (vb) vb.setAttribute("aria-pressed", String(sound.voice));
+  const cb = box.querySelector("[data-cinema]");
+  if (cb) cb.setAttribute("aria-pressed", String(cinemaView));
   const ac = $("atmo-acoustic");
   if (ac) ac.textContent = sound.getState().label;
 }
@@ -542,6 +571,7 @@ const handset = new Smartphone($("handset"), {
 function walkTo(targetId, dir = 1) {
   if (mode !== "play" || flying() || step === 7) return;
   const prevKey = view.key;
+  stopInertia();
   lookBack = false;
   atmoOpen = false;
   packOpen = false;
@@ -951,6 +981,8 @@ function start() {
   wild = null;
   lookBack = false;
   guideMode = "standard";
+  cinemaView = false;
+  stopInertia();
   visitedWild = [];
   packOpen = false;
   outing = {};
@@ -1157,6 +1189,7 @@ function interact() {
       break;
     case 4:
       change("film");
+      ensureClipBlob();
       clip.currentTime = 0;
       clip.muted = muted;
       clip.play().catch(() => {
@@ -1194,6 +1227,25 @@ function land() {
     [["走上栈桥", () => play(5)]],
   );
 }
+let clipUpgraded = false;
+function ensureClipBlob() {
+  if (clipUpgraded) return;
+  const raw = clip.getAttribute("src") || "";
+  if (!raw.startsWith("data:video/")) {
+    clipUpgraded = true;
+    return;
+  }
+  const idx = raw.indexOf(";base64,");
+  if (idx < 0) return;
+  try {
+    const mime = raw.slice(5, idx) || "video/mp4";
+    const bin = atob(raw.slice(idx + 8));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    clip.src = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    clipUpgraded = true;
+  } catch {}
+}
 clip.onended = land;
 $("skip").onclick = land;
 
@@ -1214,6 +1266,7 @@ function align() {
 }
 function visit(id) {
   const prevKey = view.key;
+  stopInertia();
   away = false;
   wild = null;
   lookBack = false;
@@ -1402,6 +1455,12 @@ function change(next) {
   modal.hidden = next !== "dialog";
   $("home").hidden = next !== "home";
   $("film").hidden = next !== "film";
+  if (next !== "play") {
+    cinemaView = false;
+    stopInertia();
+    document.body.classList.remove("cinema-view");
+    if ($("cinemaExit")) $("cinemaExit").hidden = true;
+  }
   if (next === "home") {
     away = false;
     wild = null;
@@ -1440,7 +1499,10 @@ function ready() {
 function refresh() {
   const air = flying(),
     [time, goal] = tasks[step];
+  if (air || camera) cinemaView = false;
   document.body.classList.toggle("minimal-guide", guideMode === "minimal");
+  document.body.classList.toggle("cinema-view", cinemaView);
+  if ($("cinemaExit")) $("cinemaExit").hidden = !cinemaView;
   $("time").textContent =
     (air ? "航拍　·　12 m" : titles[chapter[step]]) +
     "　 /　" +
@@ -1540,7 +1602,9 @@ function lamp() {
 function phone() {
   if (mode !== "play" || flying()) return;
   camera = !camera;
+  stopInertia();
   if (camera) {
+    cinemaView = false;
     atmoOpen = false;
     packOpen = false;
     handset.close();
@@ -1785,6 +1849,8 @@ function resetFocus() {
 }
 function zoom(d, u = 0.5, v = 0.5, du = 0, dv = 0) {
   if (mode !== "play" || flying()) return;
+  stopInertia();
+  view.clearFocus();
   const [a, b] = view.local(u - du, v - dv);
   view.zoom = clamp(view.zoom * d, 1, 3);
   view.layout();
@@ -1855,6 +1921,9 @@ $("atmo").onclick = (e) => {
         ? "已切换弱化指引：仅靠环境细节、手机地图与声音自主探索。"
         : "已恢复标准指引。",
     );
+  } else if (b.dataset.cinema !== undefined) {
+    setCinemaView(!cinemaView);
+    if (cinemaView) observe("纯观景模式 · 点右下角退出");
   } else if (b.dataset.music !== undefined) {
     sound.setMusic(!sound.music);
     syncAtmo();
@@ -1867,6 +1936,7 @@ $("atmo").onclick = (e) => {
     observe(sound.voice ? "已开启中文语音朗读（随对白触发）。" : "已关闭中文语音朗读。");
   }
 };
+$("cinemaExit").onclick = () => setCinemaView(false);
 $("phone").onclick = phone;
 $("journal").onclick = journal;
 $("pause").onclick = pause;
@@ -1893,6 +1963,7 @@ canvas.onwheel = (e) => {
 canvas.onpointerdown = (e) => {
   sound.resume();
   if (mode !== "play") return;
+  stopInertia();
   if (atmoOpen) {
     atmoOpen = false;
     syncAtmo();
@@ -1905,11 +1976,21 @@ canvas.onpointerdown = (e) => {
     drag = null;
     return;
   }
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, total: 0 };
+  view.aimBeam(e.clientX / innerWidth, e.clientY / innerHeight);
+  const now = performance.now();
+  drag = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    total: 0,
+    vx: 0,
+    vy: 0,
+    t: now,
+  };
 };
 canvas.onpointermove = (e) => {
   if (mode !== "play") return;
-  view.beam = [e.clientX / innerWidth, e.clientY / innerHeight];
+  view.aimBeam(e.clientX / innerWidth, e.clientY / innerHeight);
   if (fingers.has(e.pointerId)) {
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch) {
@@ -1926,8 +2007,13 @@ canvas.onpointermove = (e) => {
     }
   }
   if (drag?.id !== e.pointerId) return;
+  const now = performance.now();
   let dx = e.clientX - drag.x,
     dy = e.clientY - drag.y;
+  const dtMs = Math.max(8, now - drag.t);
+  drag.vx = drag.vx * 0.45 + ((dx / dtMs) * 1000) * 0.55;
+  drag.vy = drag.vy * 0.45 + ((dy / dtMs) * 1000) * 0.55;
+  drag.t = now;
   drag.total += Math.hypot(dx, dy);
   drag.x = e.clientX;
   drag.y = e.clientY;
@@ -1935,9 +2021,24 @@ canvas.onpointermove = (e) => {
 };
 canvas.onpointerup = (e) => {
   if (drag?.id !== e.pointerId) return;
-  let tap = drag.total < 8;
+  const ended = drag;
+  let tap = ended.total < 8;
   drag = null;
-  if (!tap || mode !== "play") return;
+  if (!tap) {
+    if (
+      mode === "play" &&
+      !camera &&
+      !flying() &&
+      ended.total >= 12 &&
+      performance.now() - ended.t < 85 &&
+      Math.hypot(ended.vx, ended.vy) > 140
+    ) {
+      inertia.vx = clamp(ended.vx * 0.36, -900, 900);
+      inertia.vy = clamp(ended.vy * 0.36, -900, 900);
+    }
+    return;
+  }
+  if (mode !== "play") return;
   if (camera) {
     const r = $("finder").getBoundingClientRect();
     if (
@@ -1959,8 +2060,8 @@ canvas.onpointerup = (e) => {
       { duration: 230 },
     );
     focusTimer = setTimeout(resetFocus, 1300);
-    view.beam = [e.clientX / innerWidth, e.clientY / innerHeight];
-    view.meter(...view.beam);
+    view.aimBeam(e.clientX / innerWidth, e.clientY / innerHeight, true);
+    view.meter(...view.beamTarget);
     updateMag();
     return;
   }
@@ -2001,15 +2102,28 @@ canvas.onpointerup = (e) => {
   if (ready() && Math.hypot(u - sites[step][0], v - sites[step][1]) < 0.14)
     return interact();
   if (view.key === "home") {
-    if (u > 0.74 && v < 0.7) visit("shore");
-    else if (u > 0.4 && u < 0.64 && v < 0.57) visit("dock");
-    else if (u < 0.17 && v < 0.54) visit("tent");
+    if (u > 0.74 && v < 0.7) return visit("shore");
+    else if (u > 0.4 && u < 0.64 && v < 0.57) return visit("dock");
+    else if (u < 0.17 && v < 0.54) return visit("tent");
   } else if (view.key === "road" && u > 0.36 && u < 0.54 && v > 0.44 && v < 0.62) {
-    walkTo("steps", 1);
+    return walkTo("steps", 1);
   } else if (view.key === "steps" && u > 0.42 && u < 0.66 && v > 0.48 && v < 0.62) {
-    walkTo("oldpier", 1);
+    return walkTo("oldpier", 1);
   } else if (view.key === "woods" && u > 0.44 && u < 0.62 && v > 0.48 && v < 0.62) {
-    walkTo("steps", -1);
+    return walkTo("steps", -1);
+  }
+  // Double-tap empty scenery to smoothly zoom in for inspection or smoothly reset
+  const nowTap = performance.now();
+  if (
+    lastTap &&
+    nowTap - lastTap.t < 310 &&
+    Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 28
+  ) {
+    lastTap = null;
+    if (view.zoom > 1.24) view.resetView();
+    else view.focusOn(u, v, 1.6);
+  } else {
+    lastTap = { t: nowTap, x: e.clientX, y: e.clientY };
   }
 };
 canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
@@ -2041,6 +2155,17 @@ addEventListener("keydown", (e) => {
       refresh();
       save();
     },
+    KeyU: () => {
+      if (flying() || camera) return;
+      setCinemaView(!cinemaView);
+      if (cinemaView) observe("纯观景模式 · 按 U / Esc 退出");
+    },
+    KeyN: () => {
+      muted = !muted;
+      sound.setMuted(muted);
+      save();
+      observe(muted ? "已静音（再按 N 恢复声音）。" : "已恢复雨湖声音。");
+    },
     KeyF: lamp,
     KeyR: turn,
     KeyT: () => {
@@ -2055,22 +2180,24 @@ addEventListener("keydown", (e) => {
       refresh();
       save();
     },
-    Escape: packOpen
-      ? () => {
-          packOpen = false;
-          renderPack();
-          renderPaths();
-        }
-      : handset.open
-        ? () => handset.close()
-        : atmoOpen
-          ? () => {
-              atmoOpen = false;
-              syncAtmo();
-            }
-          : camera
-            ? phone
-            : pause,
+    Escape: cinemaView
+      ? () => setCinemaView(false)
+      : packOpen
+        ? () => {
+            packOpen = false;
+            renderPack();
+            renderPaths();
+          }
+        : handset.open
+          ? () => handset.close()
+          : atmoOpen
+            ? () => {
+                atmoOpen = false;
+                syncAtmo();
+              }
+            : camera
+              ? phone
+              : pause,
     Equal: () => zoom(1.2),
     Minus: () => zoom(0.83),
   }[e.code];
@@ -2116,7 +2243,12 @@ addEventListener("popstate", () => {
     return;
   }
   if (mode === "play") {
-    if (packOpen) {
+    if (cinemaView) {
+      setCinemaView(false);
+      try {
+        history.pushState({ rainlake: true }, "");
+      } catch {}
+    } else if (packOpen) {
       packOpen = false;
       renderPack();
       renderPaths();
@@ -2349,11 +2481,25 @@ function render(ms) {
       x = clamp(x + dx * dt * 0.2, 0.12, 0.88);
       z = clamp(z + dy * dt * 0.2, 0.16, 0.84);
       align();
-    } else if (dx || dy) move(-dx * dt * 500, -dy * dt * 500);
+    } else if (dx || dy) {
+      stopInertia();
+      move(-dx * dt * 500, -dy * dt * 500);
+    } else if (!camera && (Math.abs(inertia.vx) > 4 || Math.abs(inertia.vy) > 4)) {
+      move(inertia.vx * dt, inertia.vy * dt);
+      const decay = Math.exp(-dt * 9.5);
+      inertia.vx *= decay;
+      inertia.vy *= decay;
+      if (Math.hypot(inertia.vx, inertia.vy) <= 6) stopInertia();
+    }
     buttons();
   }
   if (mode !== "film") {
-    const env = { ...currentEnv(), phoneGlow: handset.glowLevel() };
+    const env = {
+      ...currentEnv(),
+      phoneGlow: handset.glowLevel(),
+      steady: camera || air,
+      cinemaView,
+    };
     view.draw(
       ms / 1000,
       light.visible,
@@ -2371,7 +2517,8 @@ function render(ms) {
   }
 }
 function frame(ms) {
-  if (ms - last >= 30) render(ms);
+  const stepMs = mode === "play" ? 20 : 34;
+  if (ms - last >= stepMs) render(ms);
   requestAnimationFrame(frame);
 }
 preload
@@ -2384,6 +2531,7 @@ preload
       $("resume").hidden = !localStorage.getItem(saveKey);
     } catch {}
     document.body.dataset.ready = "yes";
+    setTimeout(ensureClipBlob, 1200);
     requestAnimationFrame(frame);
   })
   .catch(() => {

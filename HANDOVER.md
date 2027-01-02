@@ -1,3 +1,22 @@
+# 雨湖序章 V1.7 交接
+
+本轮基于 V1.6 提交 c6c243f，聚焦电影镜感与真机手感精修：上线影院「纯观景模式」、手电阻尼追踪与雨夜光束雨丝微光、车厢挡风玻璃柔边擦雾与自然回雾、云台拖拽惯性与双击平滑推镜复位，以及内嵌原片离线内存 `Blob` 流畅播放与探索/阅读自适应帧率优化。保持全部 26 组实景、原片、分支与 `rainlake.cinema.5` / `rainlake.archive.1` 100% 兼容。
+
+## 本轮做了什么
+
+1. **电影镜感与光影细修（`cinema/lens.js`）**：手电光斑新增 `beamTarget` 平滑阻尼追踪，并在户外雨夜光锥内叠加暖白雨丝散射微光；`cabin` 挡风玻璃改用离屏软羽化蒙版擦雾并在约 10 秒内自然由外向内重新凝雾；自由探索与纯观景下加入极克制的手持呼吸微漂（取景器与航拍自动锁定）；新增 `resetView()` 与同帧 `focusGoal` 像素对齐。
+2. **影院纯观景模式与真机操控（`index.html` + `game.js`）**：`#atmo` 面板新增「纯观景」开关（快捷键 `U`、`Esc` / 返回键 / `#cinemaExit` 退出），柔滑隐藏 HUD 与暗角保留纯实景与声场；新增短促柔和的视角拖拽惯性、双击空白实景在标准视角与 `1.6×` 细看间平滑推拉、以及静音快捷键 `N`。
+3. **离线视频流畅度与性能打磨（`game.js` + `index.html` + `test.mjs`）**：首屏就绪后后台将单文件内嵌的 `data:video/mp4` 转为离线内存 `Blob` URL 并配合 `preload="auto"`，解决大体积 `data:` 视频在 Chromium 下的缓冲停顿问题；`frame(ms)` 采用探索 50fps / 对话与标题 30fps 自适应节奏；`test.mjs` 在完成分支后及时关闭标签释放并发资源。
+
+## 关键文件与验收
+
+- 核心改动：`cinema/lens.js`、`game.js`、`index.html`、`package.json`、`test.mjs`、`v17.test.mjs`、`README.md`、`HANDOVER.md`、`GEMINI_HANDOVER.md`。
+- 单文件产物：`play.html` 与 `docs/index.html` 逐字节一致（`23,046,523` 字节，SHA-256：`2C7D7F1D207AF62D76A1624CEAF0A27897885E104860D62527481208BF041870`）。
+- 自动化回归：`npm test` 依次运行全部 11 套离线 Chrome 回归（`test.mjs`、`camera.test.mjs`、`day.test.mjs`、`v10`–`v17.test.mjs`，全部退出码 `0`，首屏 `readyMs` 均在 774–786ms）。
+- 无剧透实机图位于 `shots/v17/`（`cinema1440.jpg`、`beam1440.jpg`、`cinema390.jpg`）。
+
+---
+
 # 雨湖序章 V1.6 交接
 
 本轮基于 V1.5 提交 8bd62d5，新增 8 幅 16:9 写实实景（总计 26 幅写实场景），上线真实反向视角「回头看」、核心纯风景独立深夜实拍底图平滑过渡，以及山腰观湖台与旧避雨亭两处新探索地点。保持原有主线、原片、分支与 `rainlake.cinema.5` / `rainlake.archive.1` 完全兼容。

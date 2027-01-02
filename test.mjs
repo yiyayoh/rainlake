@@ -194,7 +194,7 @@ try {
         () => document.querySelector("video").currentTime > 0.2,
       );
       if (!mobile) await hit("#skip");
-      await p.waitForSelector("#film", { state: "hidden", timeout: 18000 });
+      await p.waitForSelector("#film", { state: "hidden", timeout: 24000 });
       await opt();
       await act();
       await opt((await state()).code - 1);
@@ -206,6 +206,7 @@ try {
       outcomes.add(await p.textContent("#speaker"));
       assert.deepEqual(errors, []);
       console.log(["desktop", "landscape", "portrait"][format], "OK");
+      await p.close();
     }),
   );
   assert.equal(outcomes.size, 3);

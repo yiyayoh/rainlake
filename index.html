@@ -59,6 +59,7 @@
           ),
           radial-gradient(ellipse, transparent 52%, #0005);
         pointer-events: none;
+        transition: opacity 0.45s ease;
       }
       button {
         font: inherit;
@@ -1815,6 +1816,36 @@
       body.minimal-guide #nav button.next:after {
         display: none !important;
       }
+      #hud > * {
+        transition: opacity 0.35s ease;
+      }
+      body.cinema-view #shade {
+        opacity: 0;
+      }
+      body.cinema-view #hud > :not(#cinemaExit):not(#observe) {
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+      #cinemaExit {
+        position: absolute;
+        right: max(4%, env(safe-area-inset-right));
+        bottom: max(4%, calc(env(safe-area-inset-bottom) + 12px));
+        padding: 7px 14px;
+        font: 12px var(--serif);
+        letter-spacing: 0.14em;
+        color: #efe7d2cc;
+        background: #0612167a;
+        border: 1px solid #edeee330;
+        border-radius: 20px;
+        backdrop-filter: blur(8px);
+        z-index: 12;
+      }
+      #cinemaExit:hover,
+      #cinemaExit:focus-visible {
+        color: var(--gold);
+        border-color: var(--gold);
+        background: #08181dc8;
+      }
       @media (max-width: 680px) {
         #bagBtn {
           top: 226px;
@@ -1922,7 +1953,10 @@
           <span class="atmo-label">指引</span>
           <button data-guide="standard" aria-pressed="true">标准</button>
           <button data-guide="minimal" aria-pressed="false">弱化</button>
-          <span class="atmo-label" style="margin-left:4px">声音</span>
+          <button data-cinema="toggle" aria-pressed="false">纯观景</button>
+        </div>
+        <div class="atmo-row">
+          <span class="atmo-label">声音</span>
           <button data-music="toggle" aria-pressed="true">配乐</button>
           <button data-voice="toggle" aria-pressed="false">朗读</button>
         </div>
@@ -1942,6 +1976,7 @@
       <button id="turn" hidden>↶　回头</button><button id="act" hidden></button>
       <div id="observe" aria-live="polite"></div>
       <div id="hint"></div>
+      <button id="cinemaExit" aria-label="退出观景" hidden>退出观景</button>
     </div>
     <section id="home">
       <div class="small">第一章　 /　 湖畔人家</div>
@@ -1953,14 +1988,14 @@
         <button id="archiveBtn">往日手记</button>
       </div>
       <div id="foot">
-        <span>耳机体验更佳　·　含短暂闪光</span><span>V 1.6</span>
+        <span>耳机体验更佳　·　含短暂闪光</span><span>V 1.7</span>
       </div>
     </section>
     <section id="film" hidden>
       <video
         id="clip"
         playsinline
-        preload="metadata"
+        preload="auto"
         src="assets/lake.mp4"
       ></video
       ><button id="skip">跳过 ›</button>

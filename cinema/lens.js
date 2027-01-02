@@ -676,6 +676,7 @@ export class Camera {
     this.fy = 0.5;
     this.zoom = 1;
     this.beam = [0.5, 0.5];
+    this.beamTarget = [0.5, 0.5];
     this.focusGoal = null;
     this.fade = 0;
     this.walkDir = 0;
@@ -801,10 +802,26 @@ export class Camera {
     this.zoom = 1.065;
     this.focusGoal = null;
     this.beam = [0.5, 0.5];
+    this.beamTarget = [0.5, 0.5];
+    if (sc.nightKey) ensureScene(sc.nightKey).catch(() => {});
     this.layout();
   }
+  aimBeam(u, v, instant = false) {
+    const nu = clamp(u, 0, 1);
+    const nv = clamp(v, 0, 1);
+    this.beamTarget = [nu, nv];
+    if (instant) this.beam = [nu, nv];
+  }
+  resetView() {
+    const sc = scenes[this.key];
+    if (!sc) return;
+    const portrait = innerWidth < innerHeight;
+    const [fx, fy] =
+      portrait && sc.portraitFocus ? sc.portraitFocus : sc.focus;
+    this.focusGoal = { fx, fy, zoom: 1.065 };
+  }
   focusOn(fx, fy, zoom = 1.22) {
-    this.focusGoal = { fx, fy, zoom };
+    this.focusGoal = { fx: clamp(fx, 0, 1), fy: clamp(fy, 0, 1), zoom: clamp(zoom, 1, 3) };
   }
   clearFocus() {
     this.focusGoal = null;
@@ -927,22 +944,50 @@ export class Camera {
     g.lineTo(135, 620);
     g.closePath();
     g.clip();
+    // Soft-feathered condensation layer with natural gradual re-fogging after wipe
+    const fw = 418,
+      fh = 175;
+    if (!this.fogBuf) {
+      this.fogBuf = document.createElement("canvas");
+      this.fogBuf.width = fw;
+      this.fogBuf.height = fh;
+    }
+    const fg = this.fogBuf.getContext("2d");
+    fg.clearRect(0, 0, fw, fh);
+    const mistAlpha = clamp(0.095 + this.wetness * 0.085, 0.08, 0.22);
+    fg.globalCompositeOperation = "source-over";
+    fg.fillStyle = "rgba(207,221,226," + mistAlpha.toFixed(3) + ")";
+    fg.fillRect(0, 0, fw, fh);
+    let clearInfo = null;
     if (this.clearSpot) {
       const [x, y, start] = this.clearSpot;
-      if (t - start > 9) this.clearSpot = null;
+      const age = t - start;
+      if (age > 10.5) this.clearSpot = null;
       else {
-        g.beginPath();
-        g.rect(0, 0, 1672, 940);
-        g.moveTo(x + 180, y);
-        g.ellipse(x, y, 180, 102, -0.18, 0, Math.PI * 2);
-        g.clip("evenodd");
+        const raw = 1 - clamp((age - 1.8) / 8.7, 0, 1);
+        const smooth = raw * raw * (3 - 2 * raw);
+        clearInfo = { x, y, smooth };
+        const rx = (145 + smooth * 65) * (fw / 1672);
+        const ry = (84 + smooth * 36) * (fh / 700);
+        const cx = x * (fw / 1672);
+        const cy = y * (fh / 700);
+        fg.save();
+        fg.globalCompositeOperation = "destination-out";
+        fg.translate(cx, cy);
+        fg.rotate(-0.18);
+        fg.scale(1, ry / Math.max(1, rx));
+        const cg = fg.createRadialGradient(0, 0, rx * 0.18, 0, 0, rx);
+        cg.addColorStop(0, "rgba(0,0,0," + (0.94 * smooth).toFixed(3) + ")");
+        cg.addColorStop(0.58, "rgba(0,0,0," + (0.62 * smooth).toFixed(3) + ")");
+        cg.addColorStop(1, "rgba(0,0,0,0)");
+        fg.fillStyle = cg;
+        fg.beginPath();
+        fg.arc(0, 0, rx, 0, Math.PI * 2);
+        fg.fill();
+        fg.restore();
       }
     }
-    const mistAlpha = Math.round(24 + this.wetness * 20)
-      .toString(16)
-      .padStart(2, "0");
-    g.fillStyle = "#cfdde2" + mistAlpha;
-    g.fillRect(0, 0, 1672, 700);
+    g.drawImage(this.fogBuf, 0, 0, 1672, 700);
     const dropCount = Math.round(38 + this.storm * 34);
     const speedScale = 1 + this.storm * 0.55;
     for (const [u, v, r] of this.rain.slice(0, dropCount)) {
@@ -952,6 +997,13 @@ export class Camera {
           (4 + this.gust * 8) * Math.sin(phase * 21 + v) -
           phase * this.gust * 26,
         y = phase * 680;
+      const inClear =
+        clearInfo &&
+        ((x - clearInfo.x) / 170) ** 2 + ((y - clearInfo.y) / 96) ** 2 < 1
+          ? 1 - clearInfo.smooth * 0.45
+          : 1;
+      g.save();
+      g.globalAlpha = inClear;
       g.strokeStyle = "#cbe1e659";
       g.lineWidth = 1 + r * (1 + this.storm * 0.25);
       g.beginPath();
@@ -964,6 +1016,7 @@ export class Camera {
       g.fill();
       g.fillStyle = "#f5ffffc4";
       g.fillRect(x - 1, y + 1, 1.7, 2);
+      g.restore();
     }
     g.restore();
   }
@@ -1345,7 +1398,7 @@ export class Camera {
     g.fillRect(0, 0, w, h);
     g.restore();
   }
-  drawFlashlight(g, w, h, im) {
+  drawFlashlight(g, w, h, im, ox = this.ox, oy = this.oy) {
     const [u, v] = this.beam;
     const bx = u * w,
       by = v * h;
@@ -1361,7 +1414,7 @@ export class Camera {
       const bg = this.beamBuf.getContext("2d");
       bg.clearRect(0, 0, size, size);
       bg.globalCompositeOperation = "source-over";
-      bg.drawImage(im, this.ox - (bx - rad), this.oy - (by - rad), this.iw, this.ih);
+      bg.drawImage(im, ox - (bx - rad), oy - (by - rad), this.iw, this.ih);
       bg.globalCompositeOperation = "destination-in";
       const mask = bg.createRadialGradient(rad, rad, 0, rad, rad, rad);
       mask.addColorStop(0, "rgba(255,255,255,0.92)");
@@ -1419,21 +1472,48 @@ export class Camera {
     g.restore();
   }
   draw(t, lit, dusk, drone, env = null) {
-    const { g, w, h, iw, ih, ox, oy, key } = this,
+    const { g, w, h, key } = this,
       im = images[key];
     if (!im?.naturalWidth) return;
-    g.drawImage(im, ox, oy, iw, ih);
     const sc = scenes[key];
     const { light, farLight, steam, pond, pondLeft, mist, shelter, drips } = sc;
     const dt = Math.max(0, Math.min(0.1, t - (this.gradeTime ?? t)));
     this.gradeTime = t;
     if (this.focusGoal && !drone) {
-      const f = 1 - Math.exp(-dt * 4.5);
+      const f = 1 - Math.exp(-dt * 5.2);
       this.fx += (this.focusGoal.fx - this.fx) * f;
       this.fy += (this.focusGoal.fy - this.fy) * f;
       this.zoom += (this.focusGoal.zoom - this.zoom) * f;
+      if (
+        Math.abs(this.focusGoal.fx - this.fx) < 0.0005 &&
+        Math.abs(this.focusGoal.fy - this.fy) < 0.0005 &&
+        Math.abs(this.focusGoal.zoom - this.zoom) < 0.002
+      ) {
+        this.fx = this.focusGoal.fx;
+        this.fy = this.focusGoal.fy;
+        this.zoom = this.focusGoal.zoom;
+        this.focusGoal = null;
+      }
       this.layout();
     }
+    const { iw, ih, ox, oy } = this;
+    // Smooth flashlight beam damping for organic handheld motion
+    const bf = 1 - Math.exp(-dt * 14);
+    this.beam[0] += (this.beamTarget[0] - this.beam[0]) * bf;
+    this.beam[1] += (this.beamTarget[1] - this.beam[1]) * bf;
+    // Ultra-subtle cinema handheld breathing drift (strictly disabled in viewfinder/drone/steady)
+    let bxDrift = 0,
+      byDrift = 0;
+    if (!drone && !env?.steady && !this.focusGoal) {
+      const maxX = Math.max(0, Math.min(3.2, -ox, iw - w + ox));
+      const maxY = Math.max(0, Math.min(2.4, -oy, ih - h + oy));
+      const amp = env?.cinemaView ? 1.15 : 0.72;
+      bxDrift = Math.sin(t * 0.43 + 0.6) * maxX * 0.55 * amp;
+      byDrift = Math.cos(t * 0.31) * maxY * 0.55 * amp;
+    }
+    const rox = ox + bxDrift,
+      roy = oy + byDrift;
+    g.drawImage(im, rox, roy, iw, ih);
     const targetPhase = env ? env.phase : clamp(dusk * 6.1, 0, 3);
     const targetStorm = env ? env.storm : 0;
     const targetPhone = env?.phoneGlow ?? 0;
@@ -1462,7 +1542,7 @@ export class Camera {
         nightBlend = clamp((this.phase - 1.05) / 1.55, 0, 1);
         g.save();
         g.globalAlpha = nightBlend;
-        g.drawImage(nim, ox, oy, iw, ih);
+        g.drawImage(nim, rox, roy, iw, ih);
         g.restore();
       }
     }
@@ -1481,7 +1561,7 @@ export class Camera {
       this.drawGrade(g, w, h, sc, nightBlend);
 
       g.save();
-      g.translate(ox, oy);
+      g.translate(rox, roy);
       g.scale(iw / 1672, ih / 940);
       if (sc.water) {
         drawLakeSurface(g, t, sc.water, {
@@ -1634,11 +1714,39 @@ export class Camera {
         g.lineTo(w * x + len * slantNear * 2.2 + 2.0, h * y - len);
       }
       g.stroke();
+
+      // Subtle warm-white raindrop glints illuminated inside flashlight cone outdoors
+      if (lit && !sc.indoor) {
+        const bx = this.beam[0] * w;
+        const by = this.beam[1] * h;
+        const coneR = Math.min(w, h) * 0.34;
+        const glintA = clamp(0.18 + this.phase * 0.08 + this.storm * 0.06, 0.16, 0.42);
+        g.save();
+        g.globalCompositeOperation = "screen";
+        g.strokeStyle = "rgba(255,244,212," + glintA.toFixed(3) + ")";
+        g.lineWidth = 1.65 + this.storm * 0.25;
+        g.beginPath();
+        for (let i = 0; i < nearCount; i++) {
+          const [u, v, r] = this.nearRain[i];
+          const y = (v + t * (0.98 + 0.72 * r) * speedRain) % 1;
+          const x = (u + 1 - y * slantNear) % 1;
+          if (covered(x, y, true)) continue;
+          const px = w * x,
+            py = h * y;
+          const dist = Math.hypot(px - bx, py - by);
+          if (dist > coneR) continue;
+          const len = h * (0.015 + 0.025 * r) * (1 + this.storm * 0.32);
+          g.moveTo(px, py);
+          g.lineTo(px + len * slantNear * 2.2 + 2.0, py - len);
+        }
+        g.stroke();
+        g.restore();
+      }
       g.restore();
 
       this.drawLightning(g, w, h, sc);
       this.drawPhoneGlow(g, w, h);
-      if (lit) this.drawFlashlight(g, w, h, im);
+      if (lit) this.drawFlashlight(g, w, h, im, rox, roy);
     }
     if (this.exposure) {
       g.save();
