@@ -98,11 +98,15 @@ const DEFAULT_CALLS = [
 ];
 
 const MAP_PINS = [
-  { id: "car", label: "汽车", x: 22, y: 24 },
-  { id: "tent", label: "帐篷", x: 34, y: 48 },
-  { id: "home", label: "餐桌", x: 54, y: 44 },
+  { id: "road", label: "环湖公路", x: 18, y: 12 },
+  { id: "car", label: "汽车", x: 24, y: 27 },
+  { id: "steps", label: "旧石阶", x: 74, y: 18 },
+  { id: "woods", label: "山林深处", x: 82, y: 36 },
+  { id: "tent", label: "帐篷", x: 30, y: 46 },
+  { id: "home", label: "餐桌", x: 52, y: 44 },
   { id: "shore", label: "湖岸", x: 72, y: 58 },
-  { id: "dock", label: "栈桥", x: 56, y: 74 },
+  { id: "dock", label: "栈桥", x: 50, y: 74 },
+  { id: "oldpier", label: "废弃码头", x: 78, y: 80 },
 ];
 
 const APPS = [
@@ -238,7 +242,8 @@ export class Smartphone {
     const place = this.api.getPlace();
     const step = this.api.getStep();
     let bars = 2;
-    if (["dock", "shore", "bank", "shallow", "trail"].includes(place)) bars -= 1;
+    if (["dock", "shore", "bank", "shallow", "trail", "oldpier", "woods", "steps"].includes(place))
+      bars -= 1;
     if (phase >= 1.8 || storm >= 1.5 || step >= 3) bars -= 1;
     if (phase >= 2.6 && storm >= 1.5) bars = 0;
     bars = clamp(bars, 0, 3);
@@ -335,11 +340,12 @@ export class Smartphone {
 
   updateLivePanel() {
     if (this.screen === "compass") {
-      const deg = Math.round(((this.api.getHeading() - 0.5) * 140 + 360) % 360);
+      const flip = this.api.isLookingBack?.() ? 180 : 0;
+      const deg = Math.round(((this.api.getHeading() - 0.5) * 140 + flip + 360) % 360);
       const needle = this.bodyEl.querySelector("#ph-needle");
       const degEl = this.bodyEl.querySelector("#ph-deg");
       if (needle) needle.style.transform = `rotate(${-deg}deg)`;
-      if (degEl) degEl.textContent = `${deg}° ${this.dirName(deg)}`;
+      if (degEl) degEl.textContent = `${deg}° ${this.dirName(deg)}${flip ? " · 回望" : ""}`;
     } else if (this.screen === "recorder" && this.recState) {
       const tm = this.bodyEl.querySelector("#ph-rec-time");
       if (tm) tm.textContent = this.fmtSec(this.recState.sec);
@@ -788,10 +794,11 @@ export class Smartphone {
         <div class="ph-head"><b>营地离线地图</b><small>点击地点前往</small></div>
         <div class="ph-map">
           <svg viewBox="0 0 100 100" aria-hidden="true">
-            <path d="M0 56 Q28 48 54 62 T100 58 L100 100 L0 100 Z" fill="#0d2b36" />
-            <path d="M0 68 Q35 60 65 76 T100 72 L100 100 L0 100 Z" fill="#071d26" />
-            <path d="M18 14 Q28 32 34 48 T54 44 T72 58" fill="none" stroke="#9db5a755" stroke-width="1.4" stroke-dasharray="2.5 2" />
-            <path d="M54 44 L56 74" fill="none" stroke="#d8b57488" stroke-width="1.6" />
+            <path d="M0 58 Q28 50 54 64 T100 60 L100 100 L0 100 Z" fill="#0d2b36" />
+            <path d="M0 70 Q35 62 65 78 T100 74 L100 100 L0 100 Z" fill="#071d26" />
+            <path d="M18 12 L24 27 L30 46 L52 44 L72 58" fill="none" stroke="#9db5a755" stroke-width="1.3" stroke-dasharray="2.4 2" />
+            <path d="M18 12 Q46 8 74 18 L82 36 L78 80" fill="none" stroke="#8eb3a24a" stroke-width="1.2" stroke-dasharray="2 2" />
+            <path d="M52 44 L50 74 L78 80" fill="none" stroke="#d8b57488" stroke-width="1.4" />
           </svg>
           ${MAP_PINS.map(
             (pin) => `
@@ -807,7 +814,8 @@ export class Smartphone {
     }
 
     if (this.screen === "compass") {
-      const deg = Math.round(((this.api.getHeading() - 0.5) * 140 + 360) % 360);
+      const flip = this.api.isLookingBack?.() ? 180 : 0;
+      const deg = Math.round(((this.api.getHeading() - 0.5) * 140 + flip + 360) % 360);
       this.bodyEl.innerHTML = `
         <div class="ph-head"><b>指南针</b><small>随视野实时偏转</small></div>
         <div class="ph-compass">
@@ -816,7 +824,7 @@ export class Smartphone {
             <span class="s">南</span><span class="w">西</span>
             <div id="ph-needle" class="ph-needle" style="transform:rotate(${-deg}deg)"></div>
           </div>
-          <b id="ph-deg">${deg}° ${this.dirName(deg)}</b>
+          <b id="ph-deg">${deg}° ${this.dirName(deg)}${flip ? " · 回望" : ""}</b>
           <small>30°18'24"N · 119°42'11"E · 海拔 486 m</small>
         </div>
       `;

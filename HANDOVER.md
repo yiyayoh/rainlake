@@ -1,3 +1,27 @@
+# 雨湖序章 V1.4 交接
+
+本轮基于 V1.3 提交 08c6f21。保持原 14 幅写实场景、原片、剧情分支、V1.0 昼夜天气、V1.1 智能手机、V1.2 家庭系统、V1.3 物理水体与空间声场，以及旧存档键 `rainlake.cinema.5` 完全兼容。对外报告和截图仅限开场日常与扩建探索环境。
+
+## 本轮做了什么
+
+1. **4 处新写实实景地图扩建（总计 18 场景）**：生成并标准化入库 1672×941 写实 PNG 与 `cwebp -q 94` 运行副本：`oldpier`（废弃码头）、`road`（环湖公路）、`steps`（旧石阶）、`woods`（山林深处）；在 `cinema/lens.js`、`cinema/audio.js` 与 `cinema/phone.js` 中补全连续水面轮廓、路灯/滴水/湿润区、湿沥青/湿青石/松针/朽木材质声学及 9 地标离线手机地图。
+2. **连续路径穿行与通用回头观察（`game.js` + `cinema/lens.js` + `cinema/audio.js`）**：建立营地与 4 处扩建区域的双向路径图（`#paths` 与场景直接点按前行），切换时带步态轻推镜与地形脚步声；新增通用「回头看」（快捷键 `B`），同步倒转耳机左右声场与手机指南针 180° 并给出对应回望观察轻提示。
+3. **随身背包、拾取与组合使用（`cinema/bag.js` + `game.js` + `index.html`）**：新增 `FieldBag` 模块与 `#bagBtn`（快捷键 `I`）/ `#pack` 抽屉，支持 4 处新区域 6 件环境物件拾取、检视、两两组合为 3 件实用露营/调查装备（防雨松脂火绒、防雾擦镜包、林间折返路标）并在对应场景使用。
+4. **弱化指引模式与存档兼容**：`#atmo` 面板新增「指引（标准 / 弱化）」（快捷键 `H`），弱化后隐藏任务菱形、操作提示与拾取提示；`bag` 与 `explore` 状态写入 `rainlake.cinema.5`，旧档缺字段自动回退为空背包与标准指引。
+
+## 关键文件与验收
+
+- 核心改动：`cinema/bag.js`、`cinema/lens.js`、`cinema/audio.js`、`cinema/phone.js`、`game.js`、`index.html`、`package.json`、`v14.test.mjs`、`cinema/{oldpier,road,steps,woods}.png`、`cinema/web/{oldpier,road,steps,woods}.webp`、`cinema/web/sources.json`、`README.md`、`HANDOVER.md`、`GEMINI_HANDOVER.md`。
+- 单文件产物：`play.html` 与 `docs/index.html` 逐字节一致（`17,920,106` 字节，SHA-256：`BE7895E8C5A4E489DA4D1BFD04DE252AABD99A240C2AE94ACB788A2E0B852A1B`）。
+- 自动化回归：`npm test` 依次运行 `test.mjs`、`camera.test.mjs`、`day.test.mjs`、`v10.test.mjs`、`v11.test.mjs`、`v12.test.mjs`、`v13.test.mjs`、`v14.test.mjs`（全部退出码 `0`，覆盖 1440×810、390×844、844×390、568×320）。
+- 无剧透实机图位于 `shots/v14/`（`road1440.jpg`、`steps1440.jpg`、`woods1440.jpg`、`oldpier1440.jpg`、`pack1440.jpg`、`mobile390.jpg`）。
+
+## 限制与下一步
+
+未在实体手机与 Safari 实测。下一步可按路线图推进收官阶段 **V1.5（剧情深度、多分支记忆回响、重玩价值与完整声音打磨）**。
+
+---
+
 # 雨湖序章 V1.3 交接
 
 本轮基于 V1.2 提交 3e694a1。保持原 14 幅写实场景、原片、剧情分支、V1.0 昼夜天气、V1.1 智能手机、V1.2 家庭系统与旧存档键 `rainlake.cinema.5` 完全兼容。对外报告和截图仅限开场日常与湖岸环境氛围。

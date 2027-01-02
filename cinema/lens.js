@@ -13,6 +13,10 @@ import aerial from "./aerial.png";
 import pilot from "./pilot.png";
 import bank from "./bank.png";
 import supper from "./supper.png";
+import oldpier from "./oldpier.png";
+import road from "./road.png";
+import steps from "./steps.png";
+import woods from "./woods.png";
 
 const urls = {
   inside,
@@ -29,6 +33,10 @@ const urls = {
   pilot,
   bank,
   supper,
+  oldpier,
+  road,
+  steps,
+  woods,
 };
 const scenes = {
   inside: {
@@ -357,6 +365,92 @@ const scenes = {
       [0.5, 0.42, 0.96, 0.72, "metal"],
     ],
   },
+  oldpier: {
+    focus: [0.5, 0.52],
+    portraitFocus: [0.47, 0.52],
+    pond: [0.6, 0.44, 0.99, 0.95],
+    pondLeft: [0.02, 0.44, 0.36, 0.95],
+    mist: [0.08, 0.14, 0.94, 0.42],
+    lakeside: true,
+    skyBand: [0.0, 0.34],
+    water: {
+      horizonY: 0.415,
+      nearY: 0.99,
+      deep: true,
+      polys: [
+        [
+          [0.0, 0.415],
+          [1.0, 0.415],
+          [1.0, 0.99],
+          [0.89, 0.99],
+          [0.575, 0.505],
+          [0.435, 0.505],
+          [0.11, 0.99],
+          [0.0, 0.99],
+        ],
+      ],
+    },
+    wetZones: [[0.14, 0.52, 0.86, 0.96, "wood"]],
+  },
+  road: {
+    focus: [0.5, 0.52],
+    portraitFocus: [0.48, 0.52],
+    farLight: [0.415, 0.39],
+    pond: [0.02, 0.54, 0.34, 0.74],
+    mist: [0.06, 0.14, 0.56, 0.44],
+    lakeside: true,
+    skyBand: [0.0, 0.36],
+    water: {
+      horizonY: 0.53,
+      nearY: 0.76,
+      deep: true,
+      polys: [
+        [
+          [0.0, 0.53],
+          [0.35, 0.53],
+          [0.33, 0.64],
+          [0.0, 0.76],
+        ],
+      ],
+    },
+    wetZones: [[0.12, 0.56, 0.84, 0.98, "ground"]],
+  },
+  steps: {
+    focus: [0.5, 0.54],
+    portraitFocus: [0.48, 0.54],
+    mist: [0.44, 0.08, 0.78, 0.32],
+    skyBand: [0.0, 0.26],
+    water: {
+      horizonY: 0.27,
+      nearY: 0.38,
+      polys: [
+        [
+          [0.59, 0.27],
+          [0.68, 0.27],
+          [0.66, 0.38],
+          [0.6, 0.38],
+        ],
+      ],
+    },
+    drips: [
+      [340, 145, 4.3],
+      [1180, 165, 5.1],
+      [1420, 190, 3.8],
+    ],
+    wetZones: [[0.18, 0.56, 0.82, 0.98, "ground"]],
+  },
+  woods: {
+    focus: [0.5, 0.52],
+    portraitFocus: [0.5, 0.52],
+    mist: [0.22, 0.12, 0.82, 0.54],
+    skyBand: [0.0, 0.24],
+    drips: [
+      [420, 130, 4.4],
+      [980, 155, 5.3],
+      [1310, 175, 3.9],
+    ],
+    wetZones: [[0.26, 0.58, 0.74, 0.98, "ground"]],
+  },
   aerial: { focus: [0.5, 0.5], portraitFocus: [0.5, 0.5] },
 };
 
@@ -423,6 +517,7 @@ export class Camera {
     this.beam = [0.5, 0.5];
     this.focusGoal = null;
     this.fade = 0;
+    this.walkDir = 0;
     this.phase = 0;
     this.storm = 0;
     this.wetness = 0.32;
@@ -522,7 +617,7 @@ export class Camera {
     this.ox = clamp(this.w / 2 - this.iw * this.fx, this.w - this.iw, 0);
     this.oy = clamp(this.h / 2 - this.ih * this.fy, this.h - this.ih, 0);
   }
-  set(key, animate = true) {
+  set(key, animate = true, walkDir = 0) {
     ensureScene(key).then(() => {
       if (this.key === key) this.layout();
     });
@@ -532,6 +627,9 @@ export class Camera {
       this.prev.height = this.h;
       this.prev.getContext("2d").drawImage(this.c, 0, 0);
       this.fade = performance.now();
+      this.walkDir = walkDir;
+    } else {
+      this.walkDir = 0;
     }
     this.splashes = [];
     this.key = key;
@@ -621,7 +719,10 @@ export class Camera {
         u >= 0.03 &&
         u <= 0.99 &&
         !(u < 0.76 && u > 0.2 && v > 0.51);
-    } else if (sc?.water?.polys?.length && ["shallow", "bank", "pilot", "supper"].includes(this.key)) {
+    } else if (
+      sc?.water?.polys?.length &&
+      ["shallow", "bank", "pilot", "supper", "oldpier", "road"].includes(this.key)
+    ) {
       hit = sc.water.polys.some((poly) => this.pointInPoly(u, v, poly));
     }
     if (!hit) return null;
@@ -1366,13 +1467,26 @@ export class Camera {
       g.restore();
     }
     if (this.prev) {
-      const p = clamp((performance.now() - this.fade) / 420, 0, 1);
+      const dur = this.walkDir ? 520 : 420;
+      const p = clamp((performance.now() - this.fade) / dur, 0, 1);
       const opacity = (1 - p) * (1 - p);
       if (opacity > 0.01) {
+        g.save();
         g.globalAlpha = opacity;
-        g.drawImage(this.prev, 0, 0, w, h);
-        g.globalAlpha = 1;
-      } else this.prev = null;
+        if (this.walkDir) {
+          const s = 1 + this.walkDir * p * 0.065;
+          const bob = Math.sin(p * Math.PI * 2) * h * 0.006;
+          g.translate(w * 0.5, h * 0.5 + bob);
+          g.scale(s, s);
+          g.drawImage(this.prev, -w * 0.5, -h * 0.5, w, h);
+        } else {
+          g.drawImage(this.prev, 0, 0, w, h);
+        }
+        g.restore();
+      } else {
+        this.prev = null;
+        this.walkDir = 0;
+      }
     }
   }
   sonar(t, [tx, ty, stage]) {

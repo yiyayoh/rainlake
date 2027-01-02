@@ -215,6 +215,70 @@ export const ACOUSTIC_PROFILES = {
     enclosure: 0.03,
     baseFx: 0.5,
   },
+  oldpier: {
+    label: "废弃码头 · 朽木栈板 · 深水空谷",
+    space: "outdoor",
+    surface: "wood",
+    indoor: false,
+    rainFreq: 2380,
+    rainGain: 1.06,
+    lakeL: 0.96,
+    lakeR: 0.96,
+    lakePan: 0.0,
+    lakeDist: 0.1,
+    deepWeight: 0.94,
+    dropKind: "water",
+    enclosure: 0.01,
+    baseFx: 0.5,
+  },
+  road: {
+    label: "环湖公路 · 湿沥青 · 左侧湖湾",
+    space: "outdoor",
+    surface: "asphalt",
+    indoor: false,
+    rainFreq: 1960,
+    rainGain: 1.0,
+    lakeL: 0.64,
+    lakeR: 0.18,
+    lakePan: -0.58,
+    lakeDist: 0.34,
+    deepWeight: 0.36,
+    dropKind: "water",
+    enclosure: 0.02,
+    baseFx: 0.5,
+  },
+  steps: {
+    label: "旧石阶 · 湿青石 · 林间山雾",
+    space: "outdoor",
+    surface: "stone",
+    indoor: false,
+    rainFreq: 1620,
+    rainGain: 0.94,
+    lakeL: 0.18,
+    lakeR: 0.34,
+    lakePan: 0.32,
+    lakeDist: 0.68,
+    deepWeight: 0.18,
+    dropKind: "foliage",
+    enclosure: 0.04,
+    baseFx: 0.5,
+  },
+  woods: {
+    label: "山林深处 · 泥泞松针 · 浓雾杉林",
+    space: "outdoor",
+    surface: "pine",
+    indoor: false,
+    rainFreq: 1520,
+    rainGain: 0.92,
+    lakeL: 0.1,
+    lakeR: 0.14,
+    lakePan: 0.2,
+    lakeDist: 0.85,
+    deepWeight: 0.08,
+    dropKind: "foliage",
+    enclosure: 0.05,
+    baseFx: 0.5,
+  },
   aerial: {
     label: "高空航拍 · 强风切变 · 湖面远声",
     space: "aerial",
@@ -474,11 +538,13 @@ export class Soundscape {
     const phase = env?.phase || 0;
     const fx = env?.fx ?? prof.baseFx;
     const disturbed = Boolean(env?.disturbed);
+    const lookBack = Boolean(env?.lookBack);
+    const flip = lookBack ? -1 : 1;
     const width = this.spatial ? 1 : 0.24;
 
-    // Camera horizontal panning smoothly rotates the stereo field
-    const panOffset = clamp((prof.baseFx - fx) * 1.45, -0.75, 0.75) * width;
-    const effectiveLakePan = clamp((prof.lakePan + panOffset) * width, -0.95, 0.95);
+    // Camera horizontal panning smoothly rotates the stereo field; lookBack flips L/R
+    const panOffset = clamp((prof.baseFx - fx) * 1.45, -0.75, 0.75) * width * flip;
+    const effectiveLakePan = clamp((prof.lakePan * flip + panOffset) * width, -0.95, 0.95);
     const rainCutoff = Math.round(
       prof.rainFreq * (1 + storm * (prof.indoor ? 0.16 : 0.34)),
     );
@@ -500,6 +566,7 @@ export class Soundscape {
       panOffset: Math.round(panOffset * 100) / 100,
       lakePan: Math.round(effectiveLakePan * 100) / 100,
       lakeDist: prof.lakeDist,
+      lookBack,
       depthPressure: Math.round(depthPressure * 100) / 100,
       rainCutoff,
     };
@@ -552,8 +619,10 @@ export class Soundscape {
     n.lakeFilterR.frequency.setTargetAtTime(distCutoff * 1.07, t, 0.35);
     const panTilt = clamp(panOffset * 0.42, -0.4, 0.4);
     const stormScale = 1 + storm * 0.28;
-    const leftWeight = clamp(prof.lakeL * (1 - panTilt), 0.02, 1.15);
-    const rightWeight = clamp(prof.lakeR * (1 + panTilt), 0.02, 1.15);
+    const baseL = lookBack ? prof.lakeR : prof.lakeL;
+    const baseR = lookBack ? prof.lakeL : prof.lakeR;
+    const leftWeight = clamp(baseL * (1 - panTilt), 0.02, 1.15);
+    const rightWeight = clamp(baseR * (1 + panTilt), 0.02, 1.15);
     n.lakeMixL.gain.setTargetAtTime(leftWeight * stormScale * 0.65, t, 0.4);
     n.lakeMixR.gain.setTargetAtTime(rightWeight * stormScale * 0.65, t, 0.4);
     n.lakePanL.pan.setTargetAtTime(
@@ -703,6 +772,9 @@ export class Soundscape {
       if (surface === "gravel") {
         bp.frequency.value = 1450 + Math.random() * 550;
         bp.Q.value = 1.4;
+      } else if (surface === "asphalt" || surface === "stone") {
+        bp.frequency.value = surface === "stone" ? 1850 + Math.random() * 480 : 1220 + Math.random() * 420;
+        bp.Q.value = 2.6;
       } else if (surface === "pine") {
         bp.frequency.value = 620 + Math.random() * 260;
         bp.Q.value = 1.8;
@@ -716,11 +788,13 @@ export class Soundscape {
       const peak =
         surface === "gravel"
           ? 0.22
-          : surface === "pine"
-            ? 0.15
-            : surface === "tent"
-              ? 0.13
-              : 0.14;
+          : surface === "stone" || surface === "asphalt"
+            ? 0.19
+            : surface === "pine"
+              ? 0.15
+              : surface === "tent"
+                ? 0.13
+                : 0.14;
       ng.gain.setValueAtTime(0.001, st);
       ng.gain.linearRampToValueAtTime(peak * (1 - i * 0.12), st + 0.014);
       ng.gain.exponentialRampToValueAtTime(0.001, st + 0.11);
@@ -886,6 +960,24 @@ export class Soundscape {
       o.start(t);
       o.stop(t + 0.13);
     }
+  }
+
+  playPickup(crafted = false) {
+    if (!this.ctx || !this.master || this.muted || this.ctx.state !== "running") return;
+    const t = this.ctx.currentTime;
+    const freqs = crafted ? [440, 587, 740] : [520, 680];
+    freqs.forEach((f, idx) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(f, t + idx * 0.065);
+      g.gain.setValueAtTime(0.001, t + idx * 0.065);
+      g.gain.linearRampToValueAtTime(0.065, t + idx * 0.065 + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + idx * 0.065 + 0.14);
+      o.connect(g).connect(this.master);
+      o.start(t + idx * 0.065);
+      o.stop(t + idx * 0.065 + 0.15);
+    });
   }
 
   getState() {

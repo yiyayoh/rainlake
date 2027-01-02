@@ -2,6 +2,7 @@ import { Camera, preload } from "./cinema/lens.js";
 import { Smartphone } from "./cinema/phone.js";
 import { FamilyLife } from "./cinema/family.js";
 import { Soundscape } from "./cinema/audio.js";
+import { FieldBag, ITEMS } from "./cinema/bag.js";
 const $ = (id) => document.getElementById(id),
   canvas = $("world"),
   clip = $("clip"),
@@ -28,7 +29,60 @@ let step = 0,
   z = 0.8,
   obsTimer = 0;
 const sound = new Soundscape();
-let audioTick = 0;
+const bag = new FieldBag();
+const wildLocations = {
+  oldpier: "废弃码头",
+  road: "环湖公路",
+  steps: "旧石阶",
+  woods: "山林深处",
+};
+const wildAnchor = {
+  oldpier: "dock",
+  road: "car",
+  steps: "dock",
+  woods: "tent",
+};
+const ROUTES = {
+  car: [{ to: "road", label: "沿环湖公路走 ›", dir: 1 }],
+  dock: [{ to: "oldpier", label: "走向废弃码头 ›", dir: 1 }],
+  trail: [
+    { to: "steps", label: "踏上旧石阶 ›", dir: 1 },
+    { to: "woods", label: "深入山林 ›", dir: 1 },
+  ],
+  road: [
+    { to: "steps", label: "沿旧石阶下行 ›", dir: 1 },
+    { to: "car", label: "‹ 返回汽车", dir: -1 },
+  ],
+  steps: [
+    { to: "oldpier", label: "走向废弃码头 ›", dir: 1 },
+    { to: "woods", label: "拐进山林深处 ›", dir: 1 },
+    { to: "road", label: "‹ 回到环湖公路", dir: -1 },
+  ],
+  oldpier: [
+    { to: "steps", label: "沿石阶上山 ›", dir: 1 },
+    { to: "dock", label: "‹ 返回营地栈桥", dir: -1 },
+  ],
+  woods: [
+    { to: "steps", label: "‹ 回到旧石阶", dir: -1 },
+    { to: "tent", label: "‹ 穿回营地帐篷", dir: -1 },
+  ],
+};
+const LOOKBACK_NOTES = {
+  oldpier: "你回头望了一眼——雨幕后面，营地栈桥那盏暖黄马灯只剩一小点微光。",
+  road: "身后湿滑的沥青弯道隐在山雾里，路边凸面镜映出一小截空荡荡的公路。",
+  steps: "青苔石阶向上没入浓雾杉林，刚才踩出的泥印很快被雨水冲淡了。",
+  woods: "回头只有重重叠叠的深色杉树干，好在风里还能听出湖面方向。",
+  car: "身后是进山那条积满水洼的碎石坡，雾气已经盖住了半截路灯。",
+  dock: "回头望向岸边，营地天幕下暖黄的灯光隔着雨帘显得很安稳。",
+  shore: "身后天幕下飘来一阵热气，雨水正顺着帐篷边缘淅淅沥沥往下淌。",
+  trail: "林径后方隐约能看见营地帐篷的一角暖光，再往前雾就更浓了。",
+};
+let audioTick = 0,
+  wild = null,
+  lookBack = false,
+  guideMode = "standard",
+  visitedWild = [],
+  packOpen = false;
 function audioEnv() {
   return {
     key: view.key,
@@ -37,9 +91,19 @@ function audioEnv() {
     phase: view.phase,
     fx: view.fx,
     disturbed: view.disturbed,
+    lookBack,
   };
 }
 window.__rainlakeAcoustic = () => sound.getState();
+window.__rainlakeExplore = () => ({
+  viewKey: view.key,
+  place,
+  wild,
+  lookBack,
+  guideMode,
+  bag: bag.exportState(),
+  visitedWild: [...visitedWild],
+});
 const saveKey = "rainlake.cinema.5";
 const timeNames = ["傍晚", "黄昏", "入夜", "深夜"];
 const weatherNames = ["小雨", "中雨", "暴雨"];
@@ -82,6 +146,10 @@ function syncAtmo() {
   }
   for (const b of box.querySelectorAll("[data-spatial]")) {
     const active = sound.spatial === (b.dataset.spatial === "1");
+    b.setAttribute("aria-pressed", String(active));
+  }
+  for (const b of box.querySelectorAll("[data-guide]")) {
+    const active = guideMode === b.dataset.guide;
     b.setAttribute("aria-pressed", String(active));
   }
   const ac = $("atmo-acoustic");
@@ -138,11 +206,13 @@ let away = false,
 const corner = () => detours[place];
 const available = () =>
   !flying() &&
+  !wild &&
   step !== 7 &&
   (!["home", "shore"].includes(place) || [0, 1].includes(step));
 function switchView() {
   if (mode !== "play" || camera || !available()) return;
   const prevKey = view.key;
+  lookBack = false;
   away = !away;
   clearObserve();
   align();
@@ -223,7 +293,9 @@ function diary() {
 }
 
 const describe = () =>
-  tasks[step][0] + "  ·  " + (away ? corner()[2] : locations[place]);
+  tasks[step][0] +
+  "  ·  " +
+  (wild ? wildLocations[wild] : away ? corner()[2] : locations[place]);
 function remember(key, text) {
   if (moments.some((m) => m.key === key)) {
     observe(text);
@@ -313,6 +385,23 @@ const observations = {
   bank: [
     [0.25, 0.72, 0.2, "岸边湿石块映着营地漏过来的微光，雨水把落叶拍在泥里。"],
   ],
+  oldpier: [
+    [0.5, 0.66, 0.16, "几块老旧栈板已经松动发黑，缝隙底下就是深不见底的青黑湖水。"],
+    [0.78, 0.56, 0.18, "对岸山林被低云压得很沉，雨点落进深水里连回声都显得闷。"],
+  ],
+  road: [
+    [0.87, 0.28, 0.13, "凸面反光镜蒙了一层细雨雾，勉强映出身后空荡荡的湿滑弯道。"],
+    [0.42, 0.42, 0.14, "远弯那盏孤零零的路灯把湿沥青照出一小片淡黄反光。"],
+    [0.16, 0.62, 0.16, "水泥护栏外侧就是开阔湖湾，山风顺着水面吹过来冷飕飕的。"],
+  ],
+  steps: [
+    [0.54, 0.72, 0.18, "青石板吸饱了雨水，顺着阶面汇成几股细细的亮水线往下淌。"],
+    [0.64, 0.32, 0.12, "透过湿漉漉的杉树间隙，能远远望见雾气里的一角灰绿湖面。"],
+  ],
+  woods: [
+    [0.52, 0.44, 0.18, "杉林深处格外安静，只有高处枝叶积满雨水后一滴滴落进泥洼。"],
+    [0.28, 0.4, 0.14, "旧木桩上的铁帽早已锈透，看不出原先刻的是路标还是水文编号。"],
+  ],
 };
 
 function observe(text) {
@@ -355,10 +444,12 @@ function capturePreview() {
 const handset = new Smartphone($("handset"), {
   getClock: () => tasks[step]?.[0] || "17:40",
   getEnv: () => currentEnv(),
-  getPlace: () => place,
-  getPlaceName: () => (away ? corner()[2] : locations[place]),
+  getPlace: () => wild || place,
+  getPlaceName: () =>
+    wild ? wildLocations[wild] : away ? corner()[2] : locations[place],
   getStep: () => step,
   getHeading: () => view.fx,
+  isLookingBack: () => lookBack,
   getWetness: () => view.wetness,
   getGust: () => view.gust,
   isLit: () => light.visible,
@@ -373,7 +464,7 @@ const handset = new Smartphone($("handset"), {
     displayPic(idx);
     $("viewer").showModal();
   },
-  visit: (id) => visit(id),
+  visit: (id) => (wildLocations[id] ? walkTo(id, 1) : visit(id)),
   setClimate: (time, weather) => {
     climate.time = time;
     climate.weather = weather;
@@ -387,11 +478,264 @@ const handset = new Smartphone($("handset"), {
     $("smart").setAttribute("aria-pressed", String(handset.open));
     if (handset.open) {
       atmoOpen = false;
+      packOpen = false;
+      renderPack();
       syncAtmo();
       $("banter").hidden = true;
+      renderPaths();
+    } else if (mode === "play") {
+      renderPaths();
     }
   },
 });
+function walkTo(targetId, dir = 1) {
+  if (mode !== "play" || flying() || step === 7) return;
+  const prevKey = view.key;
+  lookBack = false;
+  atmoOpen = false;
+  packOpen = false;
+  clearObserve();
+  if (wildLocations[targetId]) {
+    away = false;
+    wild = targetId;
+    place = wildAnchor[targetId] || place;
+    if (!visitedWild.includes(targetId)) {
+      visitedWild.push(targetId);
+      remember("wild-" + targetId, "踏足新区域 · " + wildLocations[targetId]);
+    }
+    view.set(targetId, true, dir);
+    sound.update(audioEnv());
+    sound.playFootstep(prevKey, targetId);
+    refresh();
+    save();
+    return;
+  }
+  if (Object.hasOwn(locations, targetId)) {
+    wild = null;
+    away = false;
+    place = targetId;
+    const nextKey = backdrop();
+    view.set(nextKey, true, dir);
+    sound.update(audioEnv());
+    sound.playFootstep(prevKey, nextKey);
+    refresh();
+    save();
+  }
+}
+function toggleLookBack() {
+  if (mode !== "play" || flying() || camera || step === 7) return;
+  lookBack = !lookBack;
+  view.pan(lookBack ? -120 : 120, 0);
+  sound.update(audioEnv());
+  renderPaths();
+  if (lookBack) {
+    observe(
+      LOOKBACK_NOTES[view.key] ||
+        "你回头张望了一眼身后的雨幕，风声与湖水的方向随之倒转。",
+    );
+  } else {
+    observe("你转回身，继续面向前方的雨湖。");
+  }
+}
+function pickupItem(it) {
+  const got = bag.pickup(it.id);
+  if (!got) return;
+  sound.playPickup(false);
+  remember("item-" + got.id, "拾得物品 · " + got.name + "（" + got.foundAt + "）");
+  observe("已收入背包 · " + got.name + " — " + got.pickupPrompt);
+  refresh();
+  save();
+}
+function renderPaths() {
+  const el = $("paths");
+  if (!el) return;
+  if (
+    mode !== "play" ||
+    camera ||
+    flying() ||
+    step === 7 ||
+    handset.open ||
+    packOpen
+  ) {
+    el.hidden = true;
+    return;
+  }
+  const routes = ROUTES[view.key] || [];
+  const canBack = Boolean(LOOKBACK_NOTES[view.key]);
+  const pickups =
+    guideMode === "standard" ? bag.scenePickups(view.key) : [];
+  if (!routes.length && !canBack && !pickups.length) {
+    el.hidden = true;
+    return;
+  }
+  el.replaceChildren();
+  for (const r of routes) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.route = r.to;
+    b.textContent = r.label;
+    b.onclick = () => walkTo(r.to, r.dir);
+    el.append(b);
+  }
+  if (canBack) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = "lookback";
+    b.className = "back-btn";
+    b.setAttribute("aria-pressed", String(lookBack));
+    b.textContent = lookBack ? "转回前方" : "回头看";
+    b.onclick = toggleLookBack;
+    el.append(b);
+  }
+  for (const it of pickups) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pick-btn";
+    b.dataset.pickup = it.id;
+    b.textContent = "拾取 · " + it.name;
+    b.onclick = () => pickupItem(it);
+    el.append(b);
+  }
+  el.hidden = false;
+}
+function renderPack() {
+  const el = $("pack");
+  if (!el) return;
+  const open = packOpen && mode === "play" && !camera && !flying();
+  el.hidden = !open;
+  if ($("bagBtn")) {
+    $("bagBtn").setAttribute("aria-pressed", String(open));
+    $("bagBtn").textContent = bag.items.length
+      ? "背包 · " + bag.items.length
+      : "背包";
+  }
+  if (!open) return;
+  el.replaceChildren();
+  const head = document.createElement("div");
+  head.className = "pack-head";
+  const title = document.createElement("b");
+  title.textContent = "随身背包 · " + bag.items.length + " 件";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "收起";
+  closeBtn.onclick = () => {
+    packOpen = false;
+    bag.combineFrom = null;
+    renderPack();
+    renderPaths();
+  };
+  head.append(title, closeBtn);
+  el.append(head);
+
+  if (!bag.items.length) {
+    const empty = document.createElement("div");
+    empty.className = "pack-empty";
+    empty.textContent =
+      "背包里暂时空空如也。沿着环湖公路、旧石阶、山林深处或废弃码头探索，点按环境物件即可拾取并尝试两两组合。";
+    el.append(empty);
+    return;
+  }
+
+  if (!bag.selected || !bag.has(bag.selected)) bag.selected = bag.items[0];
+  const grid = document.createElement("div");
+  grid.className = "pack-grid";
+  for (const id of bag.items) {
+    const it = ITEMS[id];
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.item = id;
+    btn.className =
+      "pack-item" +
+      (bag.selected === id ? " sel" : "") +
+      (bag.combineFrom === id ? " comb" : "");
+    const nm = document.createElement("span");
+    nm.textContent = it.name;
+    const sub = document.createElement("small");
+    sub.textContent = it.crafted ? "已组合装备" : "拾于 · " + it.foundAt;
+    btn.append(nm, sub);
+    btn.onclick = () => {
+      if (bag.combineFrom && bag.combineFrom !== id) {
+        const res = bag.combine(bag.combineFrom, id);
+        if (res) {
+          sound.playPickup(true);
+          remember("craft-" + res.item.id, "组合装备 · " + res.item.name);
+          observe(res.note);
+          save();
+        } else {
+          bag.combineFrom = null;
+          observe("这两样东西暂时派不上一起的用场。");
+        }
+        renderPack();
+        return;
+      }
+      bag.selected = id;
+      renderPack();
+    };
+    grid.append(btn);
+  }
+  el.append(grid);
+
+  const cur = ITEMS[bag.selected];
+  if (cur) {
+    const det = document.createElement("div");
+    det.className = "pack-detail";
+    const h = document.createElement("b");
+    h.textContent = cur.name;
+    const p = document.createElement("div");
+    p.textContent = bag.combineFrom
+      ? "请点击背包里另一件物品进行组合（或再点下方取消）。"
+      : cur.desc;
+    const acts = document.createElement("div");
+    acts.className = "pack-actions";
+    if (!cur.crafted && bag.items.length >= 2) {
+      const cb = document.createElement("button");
+      cb.type = "button";
+      cb.id = "pack-combine";
+      cb.textContent = bag.combineFrom === cur.id ? "取消组合" : "尝试组合";
+      cb.onclick = () => {
+        bag.combineFrom = bag.combineFrom === cur.id ? null : cur.id;
+        renderPack();
+      };
+      acts.append(cb);
+    }
+    if (bag.canUseAt(cur.id, view.key)) {
+      const ub = document.createElement("button");
+      ub.type = "button";
+      ub.id = "pack-use";
+      ub.textContent = "在此处使用";
+      ub.onclick = () => {
+        const res = bag.useAt(cur.id, view.key);
+        if (!res) return;
+        sound.playPickup(true);
+        if (cur.id === "lens_wrap" && view.key === "cabin") {
+          view.wipe(0.5, 0.42);
+        }
+        remember("use-" + cur.id + "-" + view.key, res.text);
+        packOpen = false;
+        renderPack();
+        renderPaths();
+        save();
+      };
+      acts.append(ub);
+    }
+    det.append(h, p);
+    if (acts.children.length) det.append(acts);
+    el.append(det);
+  }
+}
+function togglePack() {
+  if (mode !== "play" || flying() || camera) return;
+  packOpen = !packOpen;
+  bag.combineFrom = null;
+  if (packOpen) {
+    atmoOpen = false;
+    handset.close();
+    syncAtmo();
+  }
+  renderPack();
+  renderPaths();
+}
+$("bagBtn").onclick = togglePack;
 const family = new FamilyLife();
 function familyCtx() {
   const { phase, storm } = currentEnv();
@@ -505,12 +849,18 @@ function dialog(title, body, arr) {
 }
 function start() {
   away = false;
+  wild = null;
+  lookBack = false;
+  guideMode = "standard";
+  visitedWild = [];
+  packOpen = false;
   outing = {};
   collection = {};
   climate = { time: null, weather: null };
   atmoOpen = false;
   handset.reset();
   family.reset();
+  bag.reset();
   sound.setSpatial(true);
   lakeClock = lock = 0;
   lockStage = -1;
@@ -741,6 +1091,7 @@ $("skip").onclick = land;
 function backdrop() {
   if (mode === "home") return "home";
   if (flying()) return "aerial";
+  if (wild && wildLocations[wild]) return wild;
   if (away) return corner()[0];
   if (place === "home" && step >= 2 && step !== 6) return "supper";
   if (place === "shore") {
@@ -762,6 +1113,9 @@ function align() {
 function visit(id) {
   const prevKey = view.key;
   away = false;
+  wild = null;
+  lookBack = false;
+  packOpen = false;
   clearObserve();
   place = id;
   view.set(id === "home" && mode === "home" ? "home" : backdrop());
@@ -800,6 +1154,12 @@ function save() {
     handset: handset.exportState(),
     family: family.exportState(),
     acoustics: sound.exportState(),
+    bag: bag.exportState(),
+    explore: {
+      wild,
+      visitedWild,
+      guideMode,
+    },
     caption: roll.at(-1)?.label,
     previous: roll.slice(0, -1),
   };
@@ -877,6 +1237,20 @@ function resume() {
     handset.loadState(d.handset);
     family.loadState(d.family);
     sound.loadState(d.acoustics);
+    bag.loadState(d.bag);
+    if (d.explore && typeof d.explore === "object") {
+      wild = wildLocations[d.explore.wild] ? d.explore.wild : null;
+      visitedWild = Array.isArray(d.explore.visitedWild)
+        ? d.explore.visitedWild.filter((k) => Boolean(wildLocations[k]))
+        : [];
+      guideMode = d.explore.guideMode === "minimal" ? "minimal" : "standard";
+    } else {
+      wild = null;
+      visitedWild = [];
+      guideMode = "standard";
+    }
+    lookBack = false;
+    packOpen = false;
     lock = lakeClock = 0;
     lockStage = -1;
     moments = Array.isArray(d.moments) ? d.moments : [];
@@ -901,8 +1275,11 @@ function change(next) {
   keys.clear();
   drag = null;
   atmoOpen = false;
+  packOpen = false;
   handset.close();
   $("banter").hidden = true;
+  if ($("pack")) $("pack").hidden = true;
+  if ($("paths")) $("paths").hidden = true;
   clearObserve();
   mode = next;
   $("diary").hidden = true;
@@ -923,6 +1300,8 @@ function change(next) {
   $("film").hidden = next !== "film";
   if (next === "home") {
     away = false;
+    wild = null;
+    lookBack = false;
     light.visible = false;
     view.set("home");
     place = "home";
@@ -949,7 +1328,7 @@ function turn() {
   visit(turned ? "shore" : "car");
 }
 function ready() {
-  if (away) return false;
+  if (away || wild) return false;
   if (flying())
     return Math.hypot(x - scans[step][0], z - scans[step][1]) < 0.036;
   return place === target[step] && (step !== 7 || turned);
@@ -957,14 +1336,27 @@ function ready() {
 function refresh() {
   const air = flying(),
     [time, goal] = tasks[step];
+  document.body.classList.toggle("minimal-guide", guideMode === "minimal");
   $("time").textContent =
     (air ? "航拍　·　12 m" : titles[chapter[step]]) +
     "　 /　" +
     time +
     (air ? "" : "　·　" + envTag());
-  $("goal").textContent = camera ? "手机取景　·　点按测光" : goal;
+  $("goal").textContent = camera
+    ? "手机取景　·　点按测光"
+    : wild
+      ? wildLocations[wild] + "　·　自由调查"
+      : guideMode === "minimal" && !air
+        ? (away ? corner()[2] : locations[place]) + "　·　自由探索"
+        : goal;
   $("detour").hidden = camera || !available();
   $("kin").hidden = camera || air || step === 7;
+  $("bagBtn").hidden = camera || air || step === 7;
+  if (!$("bagBtn").hidden) {
+    $("bagBtn").textContent = bag.items.length
+      ? "背包 · " + bag.items.length
+      : "背包";
+  }
   if (!$("kin").hidden) {
     const here = family.presentHere(place, view.key, step);
     $("kin").textContent = here.length ? "家人 · 闲聊" : "惦记家人";
@@ -987,12 +1379,14 @@ function refresh() {
   $("smart").setAttribute("aria-pressed", handset.open);
   $("lamp").setAttribute("aria-pressed", light.visible);
   syncAtmo();
+  renderPack();
+  renderPaths();
   $("turn").hidden = step !== 7 || camera || turned;
   $("zoom").hidden = air;
   $("nav").hidden = air || camera || step === 7;
   for (const b of $("nav").children) {
     b.className =
-      b.dataset.key === place
+      !wild && b.dataset.key === place
         ? "here"
         : b.dataset.key === target[step]
           ? "next"
@@ -1043,6 +1437,7 @@ function phone() {
   camera = !camera;
   if (camera) {
     atmoOpen = false;
+    packOpen = false;
     handset.close();
   }
   view.exposure = 0;
@@ -1304,8 +1699,11 @@ $("smart").onclick = () => {
 $("climate").onclick = () => {
   if (mode !== "play" || flying() || camera) return;
   handset.close();
+  packOpen = false;
+  renderPack();
   atmoOpen = !atmoOpen;
   syncAtmo();
+  renderPaths();
 };
 $("atmo").onclick = (e) => {
   const b = e.target.closest("button");
@@ -1328,6 +1726,15 @@ $("atmo").onclick = (e) => {
     sound.setSpatial(b.dataset.spatial === "1");
     syncAtmo();
     save();
+  } else if (b.dataset.guide !== undefined) {
+    guideMode = b.dataset.guide === "minimal" ? "minimal" : "standard";
+    refresh();
+    save();
+    observe(
+      guideMode === "minimal"
+        ? "已切换弱化指引：仅靠环境细节、手机地图与声音自主探索。"
+        : "已恢复标准指引。",
+    );
   }
 };
 $("phone").onclick = phone;
@@ -1444,6 +1851,11 @@ canvas.onpointerup = (e) => {
     if (exit && Math.hypot(u - exit[0], v - exit[1]) < exit[2])
       return visit(exit[3]);
   }
+  const picked = bag.hitPickup(view.key, u, v);
+  if (picked) {
+    pickupItem(picked);
+    return;
+  }
   const splash = view.touchWater(u, v);
   if (splash) sound.playSplash(splash.u, splash.v, splash.depth, splash.shallow);
   if (away && view.key === "cabin") view.wipe(u, v);
@@ -1462,6 +1874,12 @@ canvas.onpointerup = (e) => {
     if (u > 0.74 && v < 0.7) visit("shore");
     else if (u > 0.4 && u < 0.64 && v < 0.57) visit("dock");
     else if (u < 0.17 && v < 0.54) visit("tent");
+  } else if (view.key === "road" && u > 0.36 && u < 0.54 && v > 0.44 && v < 0.62) {
+    walkTo("steps", 1);
+  } else if (view.key === "steps" && u > 0.42 && u < 0.66 && v > 0.48 && v < 0.62) {
+    walkTo("oldpier", 1);
+  } else if (view.key === "woods" && u > 0.44 && u < 0.62 && v > 0.48 && v < 0.62) {
+    walkTo("steps", -1);
   }
 };
 canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
@@ -1485,6 +1903,14 @@ addEventListener("keydown", (e) => {
       handset.toggle();
     },
     KeyC: openKin,
+    KeyI: togglePack,
+    KeyB: toggleLookBack,
+    KeyH: () => {
+      if (flying() || camera) return;
+      guideMode = guideMode === "minimal" ? "standard" : "minimal";
+      refresh();
+      save();
+    },
     KeyF: lamp,
     KeyR: turn,
     KeyT: () => {
@@ -1499,16 +1925,22 @@ addEventListener("keydown", (e) => {
       refresh();
       save();
     },
-    Escape: handset.open
-      ? () => handset.close()
-      : atmoOpen
-        ? () => {
-            atmoOpen = false;
-            syncAtmo();
-          }
-        : camera
-          ? phone
-          : pause,
+    Escape: packOpen
+      ? () => {
+          packOpen = false;
+          renderPack();
+          renderPaths();
+        }
+      : handset.open
+        ? () => handset.close()
+        : atmoOpen
+          ? () => {
+              atmoOpen = false;
+              syncAtmo();
+            }
+          : camera
+            ? phone
+            : pause,
     Equal: () => zoom(1.2),
     Minus: () => zoom(0.83),
   }[e.code];
@@ -1554,7 +1986,14 @@ addEventListener("popstate", () => {
     return;
   }
   if (mode === "play") {
-    if (handset.open) {
+    if (packOpen) {
+      packOpen = false;
+      renderPack();
+      renderPaths();
+      try {
+        history.pushState({ rainlake: true }, "");
+      } catch {}
+    } else if (handset.open) {
       handset.close();
       try {
         history.pushState({ rainlake: true }, "");
